@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orientierungs-Profi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+/*
+VOICE: fröhlich, ermutigend, für eine 9-Jährige; wenig Text, grosse Bilder.
+IDEA: eine Landeskarte, auf der man Stationen abläuft wie bei einem OL.
+PICTURE: Kompi, eine Kompass-Figur, und die echte swisstopo-Karte von Altdorf.
+COLOUR and TYPE: Seeblau, Waldgrün, OL-Orange; Baloo 2 für Titel, Nunito für Text.
+LAYOUT: Startseite mit 4 grossen Stationskarten; jede Station: Aufgabe oben, grosse Antwortknöpfe darunter.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#fbf8f1,#13201c);--card:light-dark(#ffffff,#1c2e28);--ink:light-dark(#1d2a26,#eef3ef);--soft:light-dark(#5b6b65,#a9bab3);
+--blue:#1e6fb8;--green:#2f8a57;--orange:#f07f1a;--red:#d8402b;--line:light-dark(#e3dccb,#2c443b);--ok:#2f9e57;--bad:#d8402b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:18px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
+button:focus-visible{outline:4px solid var(--orange);outline-offset:3px}
+.view{display:none;min-height:100vh}.view.on{display:block}
+.top{display:flex;align-items:center;gap:14px;padding:14px max(4vw,16px);background:var(--blue);color:#fff}
+.top h2{font-size:clamp(24px,4vw,34px);flex:1}
+.back{width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.18);font-size:28px;font-weight:800;color:#fff}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(16px,3vw,32px) max(4vw,16px)}
+/* home */
+.hero{background:var(--blue);color:#fff;position:relative;overflow:hidden}
+.hero .wrap{display:flex;align-items:center;gap:clamp(16px,4vw,48px);padding-block:clamp(24px,4vw,48px)}
+.hero h1{font-size:clamp(40px,7vw,64px)}
+.hero p{font-size:clamp(18px,2.4vw,22px);margin:.4em 0 0;max-width:30em;opacity:.95}
+.hero .kompi{width:clamp(120px,20vw,200px);flex:none}
+.contours{position:absolute;inset:0;opacity:.18;pointer-events:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:18px}
+.st{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;background:var(--card);border:3px solid var(--line);border-radius:22px;padding:18px;min-height:220px;position:relative;transition:transform .15s}
+.st:active{transform:scale(.97)}
+.st .num{position:absolute;top:14px;right:16px;width:40px;height:40px;border-radius:50%;background:var(--orange);color:#fff;font:800 20px/40px "Baloo 2";text-align:center}
+.st svg.ic{width:92px;height:92px}
+.st h3{font-size:26px}.st p{margin:0;color:var(--soft);font-size:16px}
+.stars{color:#f2b705;font-size:22px;letter-spacing:2px}.e{color:var(--line)}
+.note{color:var(--soft);font-size:14px;margin-top:22px}
+/* menu of exercises */
+.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-top:18px}
+.mi{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:16px 18px;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:84px}
+.mi b{font:800 21px/1.15 "Baloo 2"}
+.learn{background:var(--card);border-radius:22px;padding:18px;border:3px dashed var(--line);display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.learn .pair{display:flex;gap:14px;flex-wrap:wrap}
+.learn figure{margin:0;text-align:center;font-weight:800}
+.learn figure svg{width:130px;height:110px;background:var(--bg);border-radius:14px}
+.learn p{margin:0;flex:1 1 260px;font-size:19px}
+/* quiz */
+.q{display:none}.q.on{display:block}
+.qhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dots{display:flex;gap:6px;flex-wrap:wrap}.dots i{width:16px;height:16px;border-radius:50%;background:var(--line)}
+.dots i.ok{background:var(--ok)}.dots i.half{background:var(--orange)}.dots i.now{outline:3px solid var(--blue);outline-offset:2px}
+.prompt{display:flex;align-items:flex-start;gap:12px;margin:14px 0}
+.prompt h3{font-size:clamp(24px,3.4vw,32px);flex:1}
+.say{flex:none;width:52px;height:52px;border-radius:50%;background:var(--card);border:3px solid var(--line);font-size:24px}
+.fig{display:flex;justify-content:center;margin:8px 0 18px}
+.fig svg{width:min(260px,70vw);height:auto;background:var(--card);border-radius:20px;border:3px solid var(--line)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:14px}
+.opt{background:var(--card);border:4px solid var(--line);border-radius:18px;padding:14px;min-height:72px;font-weight:800;font-size:21px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.opt svg{width:120px;height:100px}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--card))}
+.opt.bad{border-color:var(--bad);opacity:.55}
+.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,92px));gap:10px;justify-content:center}
+.pad .opt{min-height:76px;padding:6px;font-size:24px}
+.pad .mid{display:flex;align-items:center;justify-content:center}
+.coach{display:flex;align-items:center;gap:12px;margin-top:18px;min-height:76px}
+.coach svg{width:70px;flex:none}
+.bubble{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:10px 16px;font-weight:700;position:relative}
+.bubble:empty{display:none}
+.next{margin-top:16px;background:var(--orange);color:#fff;border-radius:999px;padding:14px 34px;font:800 22px "Baloo 2";display:none}
+.next.on{display:inline-block}
+.done{text-align:center;padding:24px 0}
+.done .big{font-size:64px;color:#f2b705;letter-spacing:6px}
+.done h3{font-size:36px;margin:10px 0}
+.btn{background:var(--blue);color:#fff;border-radius:999px;padding:14px 28px;font:800 20px "Baloo 2";margin:6px}
+.btn.alt{background:var(--card);color:var(--ink);border:3px solid var(--line)}
+/* windrose label */
+.rosebox{display:flex;gap:20px;align-items:center;justify-content:center;flex-wrap:wrap}
+.rosebox svg{width:min(420px,88vw);height:auto}
+.slot{cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:10px;max-width:280px;justify-content:center}
+.chip{background:var(--card);border:3px solid var(--line);border-radius:14px;padding:10px 16px;font-weight:800;font-size:22px;min-width:76px}
+.chip.sel{border-color:var(--orange);background:color-mix(in srgb,var(--orange) 20%,var(--card))}
+.chip.used{visibility:hidden}
+/* map */
+.mapbox{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;align-items:start}
+#map{height:min(68vh,620px);border-radius:20px;border:3px solid var(--line);z-index:0}
+.poi{background:#fff;border:3px solid #1d2a26;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:transform .2s}
+.poi svg{width:100%;height:100%;display:block}
+.poi.hl{transform:scale(1.35);border-color:var(--orange);box-shadow:0 0 0 6px rgba(240,127,26,.45)}
+.poi.start{border-color:var(--blue);box-shadow:0 0 0 6px rgba(30,111,184,.5);transform:scale(1.25)}
+.poi.dim{opacity:.35}
+.northbadge{background:#fff;border-radius:50%;width:64px;height:64px;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.leaflet-container{font:14px Nunito,sans-serif}
+@media(max-width:760px){.mapbox{grid-template-columns:minmax(0,1fr)}#map{height:52vh}}
+@media(max-width:600px){.hero .wrap{flex-direction:column;align-items:flex-start}.pad{grid-template-columns:repeat(3,minmax(0,80px))}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- START -->
+<section class="view on" id="v-home">
+  <div class="hero">
+    <svg class="contours" viewBox="0 0 800 300" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="2"><path d="M-20 260C120 200 220 280 380 220S640 120 820 180"/><path d="M-20 220C120 160 230 240 390 180S640 80 820 140"/><path d="M-20 180C130 120 240 200 400 140S650 40 820 100"/><path d="M-20 140C140 80 250 160 410 100S660 0 820 60"/></g></svg>
+    <div class="wrap">
+      <div class="kompi" id="kompiHero"></div>
+      <div>
+        <h1>Orientierungs-Profi</h1>
+        <p>Hallo, ich bin Kompi! Zusammen lernen wir Pläne lesen, Himmelsrichtungen und die Karte von Altdorf. Such dir eine Station aus.</p>
+      </div>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="grid" id="stations"></div>
+    <p class="note">Kartenbild: © swisstopo (Landeskarte). Deine Sterne werden nur auf diesem Gerät gespeichert.</p>
+  </div>
+</section>
+
+<!-- STATION 1: ANSICHTEN -->
+<section class="view" id="v-ansichten">
+  <div class="top"><button class="back" data-go="home" aria-label="Zurück">‹</button><h2>Von oben oder von der Seite?</h2></div>
+  <div class="wrap">
+    <div class="pane-menu">
+      <div class="learn">
+        <div class="pair" id="learnViews"></div>
+        <p><b>Grundriss</b> heisst: du schaust <b>von oben</b> darauf, wie ein Vogel. <b>Seitenansicht</b> heisst: du stehst davor und schaust <b>von der Seite</b>.</p>
+      </div>
+      <div class="menu">
+        <button class="mi" data-quiz="a1"><b>Oben oder Seite?</b><span class="stars" data-stars="a1"></span></button>
+        <button class="mi" data-quiz="a2"><b>Welcher Grundriss passt?</b><span class="stars" data-stars="a2"></span></button>
+        <button class="mi" data-quiz="a3"><b>Welche Seitenansicht passt?</b><span class="stars" data-stars="a3"></span></button>
+      </div>
+    </div>
+    <div class="pane-quiz"></div>
+  </div>
+</section>
+
+<!-- STATION 2: WINDROSE -->
+<section class="view" id="v-windrose">
+  <div class="top"><button class="back" data-go="home" aria-label="Zurück">‹</button><h2>Die Windrose</h2></div>
+  <div class="wrap">
+    <div class="pane-menu">
+      <div class="learn">
+        <div id="learnRose" style="width:200px"></div>
+        <p>Im Uhrzeigersinn: <b>N</b>ie <b>O</b>hne <b>S</b>eife <b>W</b>aschen. Das sind <b>Norden, Osten, Süden, Westen</b>. Dazwischen liegen <b>Nordosten, Südosten, Südwesten, Nordwesten</b>. Auf der Karte ist Norden immer oben. Am Mittag steht die Sonne im Süden.</p>
+      </div>
+      <div class="menu">
+        <button class="mi" data-quiz="w1"><b>Windrose beschriften</b><span class="stars" data-stars="w1"></span></button>
+        <button class="mi" data-quiz="w2"><b>Wohin zeigt Kompi?</b><span class="stars" data-stars="w2"></span></button>
+        <button class="mi" data-quiz="w3"><b>Rund um Altdorf</b><span class="stars" data-stars="w3"></span></button>
+      </div>
+    </div>
+    <div class="pane-quiz"></div>
+  </div>
+</section>
+
+<!-- STATION 3: LEGENDE -->
+<section class="view" id="v-legende">
+  <div class="top"><button class="back" data-go="home" aria-label="Zurück">‹</button><h2>Legenden-Detektiv</h2></div>
+  <div class="wrap">
+    <div class="pane-menu">
+      <div class="learn">
+        <div class="pair" id="learnLegend" style="gap:8px"></div>
+        <p>Auf einem Ortsplan stehen kleine Bilder, die <b>Piktogramme</b>. In der <b>Legende</b> steht, was sie bedeuten. Auch die Farben sagen etwas: blau ist Wasser, grün ist Wald.</p>
+      </div>
+      <div class="menu">
+        <button class="mi" data-quiz="l1"><b>Was bedeutet das Zeichen?</b><span class="stars" data-stars="l1"></span></button>
+        <button class="mi" data-quiz="l2"><b>Finde das Zeichen</b><span class="stars" data-stars="l2"></span></button>
+        <button class="mi" data-quiz="l3"><b>Farben der Karte</b><span class="stars" data-stars="l3"></span></button>
+      </div>
+    </div>
+    <div class="pane-quiz"></div>
+  </div>
+</section>
+
+<!-- STATION 4: KARTE ALTDORF -->
+<section class="view" id="v-karte">
+  <div class="top"><button class="back" data-go="home" aria-label="Zurück">‹</button><h2>Unterwegs in Altdorf</h2></div>
+  <div class="wrap">
+    <div class="mapbox">
+      <div id="map" role="application" aria-label="Karte von Altdorf"></div>
+      <div>
+        <div class="pane-menu">
+          <p style="margin:0 0 8px">Das ist die echte Landeskarte von Altdorf. Mit zwei Fingern kannst du hinein- und hinauszoomen.</p>
+          <div class="menu" style="grid-template-columns:1fr">
+            <button class="mi" data-quiz="k1"><b>Wo ist …?</b><span class="stars" data-stars="k1"></span></button>
+            <button class="mi" data-quiz="k2"><b>In welcher Richtung?</b><span class="stars" data-stars="k2"></span></button>
+          </div>
+        </div>
+        <div class="pane-quiz"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+{
+/* ---------- helpers ---------- */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=(a,n)=>shuffle(a).slice(0,n);
+const svg=(inner,vb='0 0 120 100')=>`<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+let store={};try{store=JSON.parse(localStorage.getItem('orient-v1')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('orient-v1',JSON.stringify(store))}catch(e){}};
+const starStr=n=>'★'.repeat(n)+`<span class="e">${'★'.repeat(3-n)}</span>`;
+
+let voice=null;
+function speak(t){try{const s=window.speechSynthesis;if(!s)return;s.cancel();const u=new SpeechSynthesisUtterance(t);
+  const vs=s.getVoices();voice=voice||vs.find(v=>/de-CH/i.test(v.lang))||vs.find(v=>/^de/i.test(v.lang));if(voice)u.voice=voice;u.lang=voice?voice.lang:'de-DE';u.rate=.95;s.speak(u)}catch(e){}}
+
+/* ---------- Kompi ---------- */
+const kompi=(mood='happy')=>svg(`
+<ellipse cx="60" cy="112" rx="34" ry="6" fill="rgba(0,0,0,.18)"/>
+<rect x="36" y="96" width="14" height="14" rx="6" fill="#f07f1a"/><rect x="70" y="96" width="14" height="14" rx="6" fill="#f07f1a"/>
+<circle cx="60" cy="58" r="46" fill="#f07f1a"/><circle cx="60" cy="58" r="37" fill="#fff"/>
+<g font-family="Baloo 2,sans-serif" font-weight="800" font-size="12" fill="#1d2a26" text-anchor="middle"><text x="60" y="32">N</text><text x="60" y="92">S</text><text x="90" y="62">O</text><text x="30" y="62">W</text></g>
+<circle cx="47" cy="52" r="7" fill="#1d2a26"/><circle cx="73" cy="52" r="7" fill="#1d2a26"/><circle cx="49" cy="50" r="2.4" fill="#fff"/><circle cx="75" cy="50" r="2.4" fill="#fff"/>
+${mood==='happy'?'<path d="M48 68q12 12 24 0" stroke="#1d2a26" stroke-width="4" fill="none" stroke-linecap="round"/>':mood==='think'?'<path d="M50 72h20" stroke="#1d2a26" stroke-width="4" stroke-linecap="round"/>':'<ellipse cx="60" cy="71" rx="7" ry="6" fill="#1d2a26"/>'}
+<path d="M60 10l7 12h-14z" fill="#d8402b"/>`,'0 0 120 120');
+$('#kompiHero').innerHTML=kompi('happy');
+
+/* ---------- objects: top / side views ---------- */
+const S='stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round"';
+const OBJ={
+ tisch:{n:'Tisch',
+  side:`<rect x="10" y="30" width="100" height="10" rx="2" fill="#c98b4f" ${S}/><rect x="18" y="40" width="8" height="46" fill="#a86d38" ${S}/><rect x="94" y="40" width="8" height="46" fill="#a86d38" ${S}/>`,
+  top:`<rect x="12" y="18" width="96" height="64" rx="4" fill="#c98b4f" ${S}/><path d="M22 38h76M22 58h76" stroke="#a86d38" stroke-width="2"/>`},
+ stuhl:{n:'Stuhl',
+  side:`<rect x="78" y="10" width="8" height="46" fill="#5a8fd6" ${S}/><rect x="36" y="50" width="50" height="8" fill="#5a8fd6" ${S}/><rect x="40" y="58" width="6" height="32" fill="#3d6fb5" ${S}/><rect x="78" y="58" width="6" height="32" fill="#3d6fb5" ${S}/>`,
+  top:`<rect x="36" y="30" width="48" height="46" rx="5" fill="#5a8fd6" ${S}/><rect x="36" y="20" width="48" height="10" rx="3" fill="#3d6fb5" ${S}/>`},
+ bett:{n:'Bett',
+  side:`<rect x="8" y="22" width="9" height="62" fill="#a86d38" ${S}/><rect x="103" y="44" width="9" height="40" fill="#a86d38" ${S}/><rect x="14" y="54" width="92" height="16" fill="#c98b4f" ${S}/><rect x="17" y="42" width="88" height="12" fill="#fff" ${S}/><ellipse cx="32" cy="38" rx="13" ry="6" fill="#dfe9f5" ${S}/>`,
+  top:`<rect x="22" y="6" width="76" height="88" rx="4" fill="#fff" ${S}/><rect x="22" y="4" width="76" height="6" fill="#a86d38" ${S}/><rect x="32" y="14" width="56" height="16" rx="7" fill="#dfe9f5" ${S}/><rect x="25" y="38" width="70" height="53" rx="3" fill="#7fb0e0" ${S}/>`},
+ wanne:{n:'Badewanne',
+  side:`<path d="M8 34H112L105 70Q103 78 94 78H26Q17 78 15 70Z" fill="#fff" ${S}/><circle cx="30" cy="84" r="5" fill="#bbb" ${S}/><circle cx="90" cy="84" r="5" fill="#bbb" ${S}/><path d="M100 34V18h-10" fill="none" ${S}/>`,
+  top:`<rect x="8" y="20" width="104" height="60" rx="12" fill="#fff" ${S}/><rect x="16" y="27" width="88" height="46" rx="20" fill="#cfe8f7" ${S}/><circle cx="30" cy="50" r="3.5" fill="#2b2b2b"/><rect x="104" y="45" width="8" height="10" fill="#bbb" ${S}/>`},
+ tasse:{n:'Tasse',
+  side:`<path d="M82 42q20 0 18 16q-2 14-20 14" fill="none" stroke="#2b2b2b" stroke-width="9"/><path d="M82 42q20 0 18 16q-2 14-20 14" fill="none" stroke="#e5533d" stroke-width="4"/><path d="M36 26H84L79 82Q78 90 70 90H50Q42 90 41 82Z" fill="#e5533d" ${S}/>`,
+  top:`<rect x="84" y="44" width="20" height="14" rx="5" fill="#e5533d" ${S}/><circle cx="58" cy="51" r="30" fill="#e5533d" ${S}/><circle cx="58" cy="51" r="22" fill="#7a4a24" ${S}/>`},
+ haus:{n:'Haus',
+  side:`<rect x="24" y="46" width="72" height="44" fill="#f2d27a" ${S}/><path d="M16 48L60 12L104 48Z" fill="#c0392b" ${S}/><rect x="52" y="64" width="16" height="26" fill="#8a5a2b" ${S}/><rect x="32" y="56" width="13" height="13" fill="#bfe3f5" ${S}/><rect x="76" y="56" width="13" height="13" fill="#bfe3f5" ${S}/>`,
+  top:`<rect x="14" y="14" width="92" height="72" fill="#c0392b" ${S}/><path d="M14 50H106" ${S}/><rect x="76" y="24" width="12" height="12" fill="#999" ${S}/>`},
+ auto:{n:'Auto',
+  side:`<path d="M8 72V62Q8 52 20 50L36 48L50 30H82L98 48H104Q113 50 113 62V72Z" fill="#2e86de" ${S}/><path d="M54 35H66V48H44ZM71 35H80L91 48H71Z" fill="#bfe3f5" ${S}/><circle cx="32" cy="74" r="11" fill="#333" ${S}/><circle cx="92" cy="74" r="11" fill="#333" ${S}/>`,
+  top:`<rect x="34" y="4" width="52" height="92" rx="16" fill="#2e86de" ${S}/><rect x="40" y="26" width="40" height="14" rx="4" fill="#bfe3f5" ${S}/><rect x="42" y="74" width="36" height="10" rx="3" fill="#bfe3f5" ${S}/><rect x="26" y="34" width="9" height="7" rx="2" fill="#2e86de" ${S}/><rect x="85" y="34" width="9" height="7" rx="2" fill="#2e86de" ${S}/>`},
+ baum:{n:'Baum',
+  side:`<rect x="53" y="56" width="14" height="36" fill="#8a5a2b" ${S}/><circle cx="60" cy="38" r="30" fill="#3f8f5a" ${S}/>`,
+  top:`<circle cx="60" cy="50" r="38" fill="#3f8f5a" ${S}/><circle cx="46" cy="40" r="10" fill="#357a4c"/><circle cx="72" cy="58" r="12" fill="#357a4c"/><circle cx="66" cy="34" r="7" fill="#4ea66b"/>`}
+};
+const OK=Object.keys(OBJ);
+const ART={tisch:'der',stuhl:'der',bett:'das',wanne:'die',tasse:'die',haus:'das',auto:'das',baum:'der'};
+$('#learnViews').innerHTML=`<figure>${svg(OBJ.tisch.top)}<figcaption>Grundriss</figcaption></figure><figure>${svg(OBJ.tisch.side)}<figcaption>Seitenansicht</figcaption></figure>`;
+
+/* ---------- pictograms (own drawings) ---------- */
+const P={
+ schule:{n:'Schulhaus',i:`<rect width="40" height="40" fill="#f6c343"/><path d="M8 34V18l12-8 12 8v16z" fill="#fff" stroke="#1d2a26" stroke-width="2.5"/><rect x="17" y="24" width="6" height="10" fill="#1d2a26"/><circle cx="20" cy="17" r="2.6" fill="#1d2a26"/>`},
+ spital:{n:'Spital',i:`<rect width="40" height="40" fill="#1e6fb8"/><path d="M12 9v22M28 9v22M12 20h16" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`},
+ kirche:{n:'Kirche',i:`<rect width="40" height="40" fill="#fff"/><path d="M8 34V22l6-5 6 5v12zM20 34V14l6-6 6 6v20z" fill="#7a6a58" stroke="#1d2a26" stroke-width="2"/><path d="M26 2v6M23 5h6" stroke="#1d2a26" stroke-width="2.5"/>`},
+ denkmal:{n:'Denkmal',i:`<rect width="40" height="40" fill="#fff"/><rect x="11" y="28" width="18" height="7" fill="#8d8d8d" stroke="#1d2a26" stroke-width="2"/><circle cx="20" cy="9" r="4" fill="#5b4636"/><path d="M15 28l2-14h6l2 14z" fill="#5b4636"/><path d="M25 14l6-6" stroke="#5b4636" stroke-width="2.5"/>`},
+ bahnhof:{n:'Bahnhof',i:`<rect width="40" height="40" fill="#d8402b"/><rect x="11" y="6" width="18" height="22" rx="5" fill="#fff"/><rect x="14" y="10" width="12" height="7" rx="1.5" fill="#d8402b"/><circle cx="15" cy="23" r="2" fill="#d8402b"/><circle cx="25" cy="23" r="2" fill="#d8402b"/><path d="M13 30l-4 6M27 30l4 6" stroke="#fff" stroke-width="2.5"/>`},
+ sport:{n:'Sportplatz',i:`<rect width="40" height="40" fill="#2f8a57"/><rect x="5" y="10" width="30" height="20" rx="10" fill="none" stroke="#fff" stroke-width="2.5"/><path d="M20 10v20" stroke="#fff" stroke-width="2"/><circle cx="20" cy="20" r="4" fill="none" stroke="#fff" stroke-width="2"/>`},
+ friedhof:{n:'Friedhof',i:`<rect width="40" height="40" fill="#e8e3da"/><path d="M13 34V18M8 23h10M27 34V12M21 18h12" stroke="#1d2a26" stroke-width="3"/><path d="M4 35h32" stroke="#2f8a57" stroke-width="3"/>`},
+ seilbahn:{n:'Seilbahn',i:`<rect width="40" height="40" fill="#fff"/><path d="M2 8l36 10" stroke="#1d2a26" stroke-width="2"/><path d="M20 13v6" stroke="#1d2a26" stroke-width="2"/><rect x="11" y="19" width="18" height="15" rx="3" fill="#d8402b" stroke="#1d2a26" stroke-width="2"/><rect x="14" y="22" width="12" height="5" fill="#bfe3f5"/>`},
+ parkplatz:{n:'Parkplatz',i:`<rect width="40" height="40" fill="#1e6fb8"/><text x="20" y="31" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="28" fill="#fff">P</text>`},
+ schwimmbad:{n:'Schwimmbad',i:`<rect width="40" height="40" fill="#5fb6e8"/><circle cx="27" cy="11" r="3.5" fill="#fff"/><path d="M8 19l10-4 6 6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M4 28q4-4 8 0t8 0 8 0 8 0" stroke="#fff" stroke-width="2.5" fill="none"/>`},
+ info:{n:'Information',i:`<rect width="40" height="40" fill="#2f8a57"/><circle cx="20" cy="10" r="3.5" fill="#fff"/><rect x="17" y="16" width="6" height="17" rx="2" fill="#fff"/>`}
+};
+const pic=k=>svg(P[k].i,'0 0 40 40');
+$('#learnLegend').innerHTML=['kirche','spital','bahnhof','schule'].map(k=>`<figure style="width:64px">${svg(P[k].i,'0 0 40 40').replace('<svg','<svg style="width:56px;height:56px;border-radius:8px"')}<figcaption style="font-size:13px">${P[k].n}</figcaption></figure>`).join('');
+
+/* ---------- Altdorf places (WGS84, from geo.admin.ch) ---------- */
+const PL=[
+ {id:'schule',n:'Schulhaus Marianisten',der:'das Schulhaus Marianisten',ll:[46.87910,8.63844]},
+ {id:'spital',n:'Kantonsspital',der:'das Kantonsspital',ll:[46.88248,8.63730]},
+ {id:'kirche',n:'Pfarrkirche St. Martin',der:'die Kirche St. Martin',ll:[46.88290,8.64230]},
+ {id:'denkmal',n:'Telldenkmal',der:'das Telldenkmal',ll:[46.88177,8.64393]},
+ {id:'bahnhof',n:'Bahnhof Altdorf',der:'der Bahnhof',ll:[46.87600,8.63160]},
+ {id:'sport',n:'Sportplatz Feldli',der:'der Sportplatz Feldli',ll:[46.88240,8.63360]},
+ {id:'friedhof',n:'Friedhof',der:'der Friedhof',ll:[46.88460,8.63820]},
+ {id:'seilbahn',n:'Seilbahn Eggberge',der:'die Seilbahn auf die Eggberge',ll:[46.89381,8.62820]}
+];
+const DIRS=['N','NO','O','SO','S','SW','W','NW'];
+const DIRN={N:'Norden',NO:'Nordosten',O:'Osten',SO:'Südosten',S:'Süden',SW:'Südwesten',W:'Westen',NW:'Nordwesten'};
+function bearing(a,b){const dy=(b[0]-a[0])*111320,dx=(b[1]-a[1])*111320*Math.cos(a[0]*Math.PI/180);let g=Math.atan2(dx,dy)*180/Math.PI;if(g<0)g+=360;return g}
+function dirOf(a,b){const g=bearing(a,b);const i=Math.round(g/45)%8;const off=Math.abs(((g-i*45+540)%360)-180);return {d:DIRS[i],clear:Math.abs(180-off)<=14}}
+
+/* ---------- direction pad ---------- */
+const PADORDER=['NW','N','NO','W',null,'O','SW','S','SO'];
+const roseMini=`<svg viewBox="0 0 60 60" width="56" height="56"><path d="M30 4l6 26-6 26-6-26z" fill="#1e6fb8"/><path d="M4 30l26-6 26 6-26 6z" fill="#9fb8cf"/><path d="M30 4l6 26h-12z" fill="#d8402b"/></svg>`;
+
+/* ---------- windrose drawing ---------- */
+function roseSVG(labels=true,slots=false){
+ const pts=[];for(let i=0;i<8;i++){const a=i*45*Math.PI/180,r=i%2?95:150;pts.push([200+Math.sin(a)*r,200-Math.cos(a)*r])}
+ let star='';for(let i=0;i<8;i++){const a=i*45*Math.PI/180,r=i%2?95:150,w=i%2?16:26;const p=[200+Math.sin(a)*r,200-Math.cos(a)*r];
+  const l=[200+Math.sin(a-Math.PI/2)*w,200-Math.cos(a-Math.PI/2)*w],rr=[200+Math.sin(a+Math.PI/2)*w,200-Math.cos(a+Math.PI/2)*w];
+  star+=`<path d="M${p}L${l}L200 200Z" fill="${i===0?'#d8402b':i%2?'#9fb8cf':'#1e6fb8'}"/><path d="M${p}L${rr}L200 200Z" fill="${i===0?'#a92e1d':i%2?'#7f9bb5':'#155894'}"/>`}
+ let t='';for(let i=0;i<8;i++){const a=i*45*Math.PI/180,r=i%2?128:180;const x=200+Math.sin(a)*r,y=200-Math.cos(a)*r;
+  if(slots)t+=`<g class="slot" data-i="${i}"><circle cx="${x}" cy="${y}" r="${i%2?24:28}" fill="var(--card)" stroke="#f07f1a" stroke-width="3" stroke-dasharray="6 4"/><text x="${x}" y="${y+8}" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="${i%2?20:24}" fill="currentColor"></text></g>`;
+  else if(labels)t+=`<text x="${x}" y="${y+9}" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="${i%2?22:30}" fill="currentColor">${DIRS[i]}</text>`}
+ return `<svg viewBox="0 0 400 400" style="color:var(--ink)"><circle cx="200" cy="200" r="112" fill="none" stroke="var(--line)" stroke-width="3"/>${star}<circle cx="200" cy="200" r="9" fill="#f07f1a"/>${t}</svg>`}
+$('#learnRose').innerHTML=roseSVG();
+
+/* ---------- question banks ---------- */
+const Q={
+ a1:()=>pick(OK,8).map(k=>{const top=Math.random()<.5;return{
+  p:`Ist das der Grundriss oder die Seitenansicht? (${OBJ[k].n})`,fig:svg(top?OBJ[k].top:OBJ[k].side),
+  o:[{h:'Grundriss<br><small>von oben</small>',ok:top},{h:'Seitenansicht<br><small>von der Seite</small>',ok:!top}],
+  tip:top?'Schau genau: Siehst du Beine oder Räder? Nein? Dann schaust du von oben.':'Siehst du Beine, Räder oder ein Dach von vorne? Dann schaust du von der Seite.'}}),
+ a2:()=>pick(OK,8).map(k=>({p:`So sieht ${ART[k]} ${OBJ[k].n} von der Seite aus. Welcher Grundriss passt?`,fig:svg(OBJ[k].side),
+  o:shuffle([{h:svg(OBJ[k].top),ok:true},...pick(OK.filter(x=>x!==k),2).map(x=>({h:svg(OBJ[x].top),ok:false}))]),
+  tip:'Stell dir vor, du fliegst wie ein Vogel darüber. Was siehst du dann?'})).map(fixArt),
+ a3:()=>pick(OK,8).map(k=>({p:`Das ist ein Grundriss. Welche Seitenansicht gehört dazu?`,fig:svg(OBJ[k].top),
+  o:shuffle([{h:svg(OBJ[k].side),ok:true},...pick(OK.filter(x=>x!==k),2).map(x=>({h:svg(OBJ[x].side),ok:false}))]),
+  tip:'Welche Form hat es von oben: rund oder eckig? Welche Farbe?'})),
+ w2:()=>pick([...DIRS,...DIRS],8).map(d=>{const deg=DIRS.indexOf(d)*45;return{
+  p:'Wohin zeigt der rote Pfeil?',fig:svg(`<circle cx="100" cy="100" r="88" fill="var(--card)" stroke="var(--line)" stroke-width="4"/><text x="100" y="30" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="22" fill="currentColor">N</text><g transform="rotate(${deg} 100 100)"><path d="M100 30l16 70h-32z" fill="#d8402b"/><path d="M100 170l16-70h-32z" fill="#9fb8cf"/></g><circle cx="100" cy="100" r="8" fill="#f07f1a"/>`,'0 0 200 200'),
+  pad:true,ans:d,tip:'Norden ist oben. Denk an: Nie Ohne Seife Waschen, im Uhrzeigersinn.'}}),
+ w3:()=>pick([
+  ['der Urnersee','N','Der Urnersee liegt oben auf der Karte, also im Norden.'],
+  ['der Gotthard','S','Der Gotthard liegt weit unten im Kanton Uri, im Süden.'],
+  ['das Schächental','O','Das Schächental geht von Altdorf nach rechts weg, nach Osten.'],
+  ['der Gitschen','W','Der Gitschen ist der Berg auf der anderen Seite der Reuss, im Westen.'],
+  ['der Bristen','S','Der Bristen liegt im Süden, Richtung Gotthard.'],
+  ['Flüelen','N','Flüelen liegt am See, also im Norden.'],
+  ['Bürglen','O','Bürglen liegt am Eingang zum Schächental, im Osten.'],
+  ['Schattdorf','S','Schattdorf liegt südlich von Altdorf.'],
+  ['Seedorf','W','Seedorf liegt auf der anderen Seite der Reuss, im Westen.']],8).map(([n,d,t])=>({
+  p:`Du bist in Altdorf. In welcher Himmelsrichtung liegt ${n}?`,pad:true,ans:d,tip:t})),
+ l1:()=>pick(Object.keys(P),8).map(k=>({p:'Was bedeutet dieses Zeichen?',fig:pic(k).replace('<svg','<svg style="width:140px;border-radius:16px"'),
+  o:shuffle([{h:P[k].n,ok:true},...pick(Object.keys(P).filter(x=>x!==k),2).map(x=>({h:P[x].n,ok:false}))]),tip:'Was ist auf dem Bild zu sehen? Ein Zug, ein Kreuz, ein Ball …?'})),
+ l2:()=>pick(Object.keys(P),8).map(k=>({p:`Welches Zeichen bedeutet «${P[k].n}»?`,
+  o:shuffle([{h:pic(k).replace('<svg','<svg style="width:88px;height:88px;border-radius:12px"'),ok:true},...pick(Object.keys(P).filter(x=>x!==k),3).map(x=>({h:pic(x).replace('<svg','<svg style="width:88px;height:88px;border-radius:12px"'),ok:false}))]),tip:'Überlege, was man dort sieht oder macht.'})),
+ l3:()=>shuffle([
+  ['Was ist auf der Landeskarte <b>blau</b>?','Seen, Flüsse und Bäche',['Wald','Häuser','Strassen']],
+  ['Was ist auf der Landeskarte <b>grün</b>?','Wald',['Wasser','Häuser','Autobahn']],
+  ['Was ist auf der Landeskarte <b>schwarz</b>?','Häuser und Gebäude',['Wald','Seen','Wiesen']],
+  ['Was zeigen die feinen <b>braunen Linien</b>?','Höhenlinien (Berge und Hügel)',['Wanderwege','Bäche','Grenzen']],
+  ['Was ist auf der Landeskarte <b>weiss</b>?','Wiesen und offenes Land',['Seen','Wald','Häuser']],
+  ['Was zeigen die <b>roten und gelben</b> breiten Linien?','Strassen',['Flüsse','Wälder','Bahnlinien']],
+  ['Wo ist auf einer Karte <b>Norden</b>?','Oben',['Unten','Links','Rechts']],
+  ['Wo findest du, was ein Zeichen bedeutet?','In der Legende',['Im Massstab','In der Windrose','Im Titel']]
+ ]).map(([p,a,w])=>({p,o:shuffle([{h:a,ok:true},...w.map(h=>({h,ok:false}))]),tip:'Denk an die Farben in der Natur: Wasser, Wald, Wiese.'})),
+ k1:()=>pick(PL,8).map(pl=>({p:`Wo ist ${pl.der}? Tippe auf das richtige Zeichen auf der Karte.`,map:{mode:'find',target:pl.id},ans:pl.id,
+  tip:`Schau in der Legende nach: ${P[pl.id].n} sieht so aus. Suche dieses Zeichen.`,legend:pl.id})),
+ k2:()=>{const pairs=[];for(const a of PL)for(const b of PL){if(a===b)continue;const r=dirOf(a.ll,b.ll);if(r.clear)pairs.push({a,b,d:r.d})}
+  const firstSchool=pairs.filter(x=>x.a.id==='schule');const rest=pairs.filter(x=>x.a.id!=='schule');
+  return [...pick(firstSchool,3),...pick(rest,5)].map(({a,b,d})=>({p:`Du stehst ${a.id==='bahnhof'?'beim':a.id==='kirche'||a.id==='seilbahn'?'bei der':'beim'} ${a.n} (blau). In welcher Richtung liegt ${b.der} (orange)?`,
+   map:{mode:'dir',from:a.id,to:b.id},pad:true,ans:d,tip:'Norden ist oben auf der Karte. Leg deinen Finger auf das blaue Zeichen und fahr zum orangen.'}))}
+};
+function fixArt(q){return q}
+
+/* ---------- quiz engine ---------- */
+const STN={a1:'ansichten',a2:'ansichten',a3:'ansichten',w1:'windrose',w2:'windrose',w3:'windrose',l1:'legende',l2:'legende',l3:'legende',k1:'karte',k2:'karte'};
+const PRAISE=['Super!','Genau!','Richtig, toll!','Bravo!','Perfekt!','Du bist ein Profi!'];
+function startQuiz(key){
+ const view=$('#v-'+STN[key]);const menu=$('.pane-menu',view),box=$('.pane-quiz',view);
+ menu.style.display='none';box.style.display='block';
+ if(key==='w1')return labelRose(box,key);
+ const qs=Q[key]();let i=0,score=[];
+ const end=()=>{const good=score.filter(x=>x===2).length;const st=good>=qs.length-1?3:good>=qs.length-3?2:1;
+  store[key]=Math.max(store[key]||0,st);save();refreshStars();mapReset();
+  box.innerHTML=`<div class="done"><div class="big">${starStr(st)}</div><h3>${st===3?'Ausgezeichnet!':st===2?'Gut gemacht!':'Geschafft!'}</h3><p>${good} von ${qs.length} beim ersten Versuch richtig.</p>
+  <div class="coach" style="justify-content:center">${kompi('happy')}</div>
+  <button class="btn" data-again>Nochmals spielen</button><button class="btn alt" data-menu>Zur Station</button></div>`;
+  $('[data-again]',box).onclick=()=>startQuiz(key);$('[data-menu]',box).onclick=()=>closeQuiz(view)};
+ const show=()=>{
+  if(i>=qs.length)return end();
+  const q=qs[i];let tries=0;
+  const dots=qs.map((_,j)=>`<i class="${j<i?(score[j]===2?'ok':'half'):j===i?'now':''}"></i>`).join('');
+  const opts=q.pad?`<div class="pad">${PADORDER.map(d=>d?`<button class="opt" data-d="${d}" aria-label="${DIRN[d]}">${d}</button>`:`<div class="mid">${roseMini}</div>`).join('')}</div>`
+   :q.o?`<div class="opts">${q.o.map((o,j)=>`<button class="opt" data-j="${j}">${o.h}</button>`).join('')}</div>`:'';
+  box.innerHTML=`<div class="qhead"><div class="dots">${dots}</div></div>
+   <div class="prompt"><h3>${q.p}</h3><button class="say" aria-label="Vorlesen">🔊</button></div>
+   ${q.fig?`<div class="fig">${q.fig}</div>`:''}${opts}
+   <div class="coach"><span class="kc">${kompi('think')}</span><div class="bubble"></div></div>
+   <button class="next">Weiter ›</button>`;
+  const bub=$('.bubble',box),kc=$('.kc',box),nx=$('.next',box);
+  const plain=q.p.replace(/<[^>]+>/g,'');$('.say',box).onclick=()=>speak(plain);
+  if(q.map)mapTask(q.map);
+  const right=(btn)=>{if(nx.classList.contains('on'))return;score[i]=tries===0?2:1;if(btn)btn.classList.add('ok');
+   kc.innerHTML=kompi('happy');bub.textContent=PRAISE[Math.floor(Math.random()*PRAISE.length)];
+   if(q.map&&q.map.mode==='dir')bub.textContent+=` Es liegt im ${DIRN[q.ans]}.`;
+   $$('.opt',box).forEach(b=>b.disabled=true);nx.classList.add('on');nx.focus({preventScroll:true});mapSolved(q)};
+  const wrong=(btn)=>{tries++;if(btn){btn.classList.add('bad','shake');btn.disabled=true}kc.innerHTML=kompi('oh');bub.textContent='Fast! '+q.tip};
+  if(q.pad)$$('[data-d]',box).forEach(b=>b.onclick=()=>b.dataset.d===q.ans?right(b):wrong(b));
+  if(q.o)$$('[data-j]',box).forEach(b=>b.onclick=()=>q.o[b.dataset.j].ok?right(b):wrong(b));
+  if(q.map&&q.map.mode==='find')mapPick=id=>{if(nx.classList.contains('on'))return;id===q.ans?right():wrong()};
+  nx.onclick=()=>{i++;show()};
+ };
+ show();
+}
+function closeQuiz(view){$('.pane-menu',view).style.display='';$('.pane-quiz',view).style.display='none';$('.pane-quiz',view).innerHTML='';mapReset()}
+
+/* windrose labelling */
+function labelRose(box,key){
+ let sel=null,miss=0,placed=0;
+ box.innerHTML=`<div class="prompt"><h3>Tippe zuerst auf ein Wort und dann auf den richtigen Kreis.</h3><button class="say" aria-label="Vorlesen">🔊</button></div>
+  <div class="rosebox">${roseSVG(false,true)}<div class="chips">${shuffle(DIRS).map(d=>`<button class="chip" data-d="${d}">${d}</button>`).join('')}</div></div>
+  <div class="coach"><span class="kc">${kompi('think')}</span><div class="bubble">Tipp: Nie Ohne Seife Waschen. Norden ist oben.</div></div>`;
+ $('.say',box).onclick=()=>speak('Tippe zuerst auf ein Wort und dann auf den richtigen Kreis.');
+ const bub=$('.bubble',box),kc=$('.kc',box);
+ $$('.chip',box).forEach(c=>c.onclick=()=>{$$('.chip',box).forEach(x=>x.classList.remove('sel'));c.classList.add('sel');sel=c});
+ $$('.slot',box).forEach(s=>s.onclick=()=>{
+  if(!sel||s.dataset.done)return;const d=DIRS[+s.dataset.i];
+  if(sel.dataset.d===d){$('text',s).textContent=d;$('circle',s).setAttribute('stroke','#2f9e57');$('circle',s).removeAttribute('stroke-dasharray');s.dataset.done=1;sel.classList.add('used');sel=null;placed++;
+   kc.innerHTML=kompi('happy');bub.textContent=`Ja! ${d} heisst ${DIRN[d]}.`;
+   if(placed===8){const st=miss<=1?3:miss<=3?2:1;store[key]=Math.max(store[key]||0,st);save();refreshStars();
+    setTimeout(()=>{box.innerHTML=`<div class="done"><div class="big">${starStr(st)}</div><h3>Windrose fertig!</h3><p>${miss} Fehler.</p><button class="btn" data-again>Nochmals</button><button class="btn alt" data-menu>Zur Station</button></div>`;
+     $('[data-again]',box).onclick=()=>labelRose(box,key);$('[data-menu]',box).onclick=()=>closeQuiz($('#v-windrose'))},900)}}
+  else{miss++;kc.innerHTML=kompi('oh');bub.textContent=`${sel.dataset.d} gehört nicht dorthin. Fang bei Norden oben an und geh im Uhrzeigersinn: N, NO, O, SO, S, SW, W, NW.`;
+   s.classList.add('shake');setTimeout(()=>s.classList.remove('shake'),400)}});
+}
+
+/* ---------- map ---------- */
+let map=null,markers={},mapPick=()=>{};
+function initMap(){
+ if(map||!window.L){if(!window.L)$('#map').innerHTML='<p style="padding:20px">Die Karte braucht Internet. Bitte später nochmals versuchen.</p>';return}
+ map=L.map('map',{zoomControl:true,attributionControl:true,minZoom:12,maxZoom:19,tap:true});
+ L.tileLayer('https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg',
+  {maxNativeZoom:18,maxZoom:19,attribution:'© <a href="https://www.swisstopo.admin.ch/">swisstopo</a>'}).addTo(map);
+ L.control.scale({imperial:false,position:'bottomleft'}).addTo(map);
+ const N=L.control({position:'topright'});N.onAdd=()=>{const d=L.DomUtil.create('div','northbadge');d.innerHTML=`<svg viewBox="0 0 64 64"><text x="32" y="17" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="15" fill="#d8402b">N</text><path d="M32 20l7 22-7-5-7 5z" fill="#d8402b"/><path d="M32 58l7-16-7 5-7-5z" fill="#9fb8cf"/></svg>`;return d};N.addTo(map);
+ for(const pl of PL){const icon=L.divIcon({className:'',html:`<div class="poi" data-poi="${pl.id}" style="width:40px;height:40px">${pic(pl.id)}</div>`,iconSize:[40,40],iconAnchor:[20,20]});
+  markers[pl.id]=L.marker(pl.ll,{icon,keyboard:true,title:''}).addTo(map).on('click',()=>mapPick(pl.id))}
+ mapReset();
+}
+function poiEl(id){return document.querySelector(`[data-poi="${id}"]`)}
+function mapReset(){if(!map)return;mapPick=()=>{};PL.forEach(p=>{const e=poiEl(p.id);if(e)e.className='poi'});map.fitBounds(L.latLngBounds(PL.filter(p=>p.id!=='seilbahn').map(p=>p.ll)).pad(.15))}
+function mapTask(t){if(!map)return;PL.forEach(p=>{const e=poiEl(p.id);if(e)e.className='poi'});
+ if(t.mode==='find'){map.fitBounds(L.latLngBounds(PL.map(p=>p.ll)).pad(.08))}
+ if(t.mode==='dir'){const a=PL.find(p=>p.id===t.from),b=PL.find(p=>p.id===t.to);
+  PL.forEach(p=>{const e=poiEl(p.id);if(e&&p!==a&&p!==b)e.classList.add('dim')});poiEl(a.id).classList.add('start');poiEl(b.id).classList.add('hl');
+  map.fitBounds(L.latLngBounds([a.ll,b.ll]).pad(.6))}}
+function mapSolved(q){if(!map||!q.map)return;if(q.map.mode==='find'){const e=poiEl(q.ans);if(e)e.classList.add('hl');map.panTo(PL.find(p=>p.id===q.ans).ll)}}
+
+/* ---------- home & routing ---------- */
+const STATIONS=[
+ {id:'ansichten',t:'Von oben oder von der Seite?',d:'Grundriss und Seitenansicht',keys:['a1','a2','a3'],ic:svg(OBJ.haus.side)},
+ {id:'windrose',t:'Die Windrose',d:'Nie Ohne Seife Waschen',keys:['w1','w2','w3'],ic:roseSVG(false)},
+ {id:'legende',t:'Legenden-Detektiv',d:'Zeichen und Farben auf der Karte',keys:['l1','l2','l3'],ic:svg(`<g transform="translate(4 8) scale(1.5)">${P.bahnhof.i}</g><g transform="translate(58 44) scale(1.5)">${P.kirche.i}</g>`,'0 0 120 110')},
+ {id:'karte',t:'Unterwegs in Altdorf',d:'Die echte Landeskarte',keys:['k1','k2'],ic:svg(`<rect x="8" y="8" width="104" height="84" rx="10" fill="#eef3e2" stroke="#1d2a26" stroke-width="3"/><path d="M8 70q30-20 50-6t54-16" stroke="#5fb6e8" stroke-width="8" fill="none"/><path d="M70 8q-10 40 12 84" stroke="#d8402b" stroke-width="5" fill="none"/><circle cx="40" cy="36" r="9" fill="#f07f1a" stroke="#1d2a26" stroke-width="3"/>`)}
+];
+function refreshStars(){
+ $('#stations').innerHTML=STATIONS.map((s,i)=>{const got=s.keys.reduce((a,k)=>a+(store[k]||0),0),max=s.keys.length*3;
+  return `<button class="st" data-go="${s.id}"><span class="num">${i+1}</span><span class="ic">${s.ic.replace('<svg','<svg class="ic"')}</span><h3>${s.t}</h3><p>${s.d}</p><span class="stars" style="font-size:18px">★ ${got} / ${max}</span></button>`}).join('');
+ $$('[data-stars]').forEach(e=>e.innerHTML=starStr(store[e.dataset.stars]||0));
+}
+function go(id){
+ $$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+id));window.scrollTo(0,0);
+ const v=$('#v-'+id);if(v&&id!=='home')closeQuiz(v);
+ if(id==='karte'){initMap();setTimeout(()=>{if(map){map.invalidateSize();mapReset()}},60)}
+ if(location.hash!=='#'+id)history.replaceState(null,'','#'+id);
+}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}
+ const q=e.target.closest('[data-quiz]');if(q)startQuiz(q.dataset.quiz)});
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if($('#v-'+h))go(h)});
+refreshStars();
+const h0=location.hash.slice(1);if(h0&&$('#v-'+h0))go(h0);
+}
+</script>
+</body>
+</html>
