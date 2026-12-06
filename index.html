@@ -593,12 +593,12 @@ Object.assign(Q,{
  u1:()=>{const done=[];return shuffle(KT.filter(k=>k.id!=='ur')).map(k=>({p:`Wo liegt der Kanton ${k.n}? Tippe auf den Kanton.`,pick:true,ans:k.id,
   show:()=>{if(!done.length)uriShow('kt',false);done.forEach(d=>uriMark(d.id,d.n))},solved:()=>{done.push(k);uriMark(k.id,k.n)},
   tip:({sz:'Schwyz liegt nördlich von Uri, am Vierwaldstättersee.',nw:'Nidwalden liegt im Nordwesten, Richtung Stans.',ow:'Obwalden liegt westlich, Richtung Sarnen und Engelberg.',be:'Bern ist gross und liegt im Westen.',vs:'Das Wallis liegt im Südwesten, hinter dem Furkapass.',ti:'Das Tessin liegt im Süden, hinter dem Gotthard.',gr:'Graubünden liegt im Südosten, über den Oberalppass.',gl:'Glarus liegt im Osten, über den Klausenpass.'})[k.id]}))},
- u4:()=>{const all=[...Object.keys(KNAME).filter(k=>WAP[k]).map(k=>({k,n:'Kanton '+KNAME[k]})),...Object.keys(GMG).map(k=>({k,n:'Gemeinde '+k}))];
-  return pick(all,8).map(x=>({p:`Welches ist das Wappen von ${x.n}?`,show:()=>uriShow(x.n.startsWith('K')?'kt':'gm',true),
-   o:shuffle([{h:wimg(x.k,72),ok:true},...pick(all.filter(y=>y.k!==x.k&&y.n[0]===x.n[0]),2).map(y=>({h:wimg(y.k,72),ok:false}))]),
+ u4:()=>{const all=[...Object.keys(KNAME).filter(k=>WAP[k]).map(k=>({k,n:'des Kantons '+KNAME[k]})),...Object.keys(GMG).map(k=>({k,n:'der Gemeinde '+k}))];
+  return pick(all,8).map(x=>({p:`Welches ist das Wappen von ${x.n}?`,show:()=>{const c=x.n.startsWith('des');uriShow(c?'kt':'gm',true);if(!c)umap.fitBounds(kpolys.ur.getBounds())},
+   o:shuffle([{h:wimg(x.k,72),ok:true},...pick(all.filter(y=>y.k!==x.k&&y.n.slice(0,3)===x.n.slice(0,3)),2).map(y=>({h:wimg(y.k,72),ok:false}))]),
    tip:'Schau auf der Karte nach: Dort steht bei jedem Namen das Wappen.'}))},
  u2:()=>{const others=Object.keys(GMG).filter(n=>n!=='Altdorf'&&!GNB.includes(n));
-  const find=[...pick(GNB,3),...pick(others,3)].map(n=>({p:`Wo liegt die Gemeinde ${n}? Tippe auf die Gemeinde.`,pick:true,ans:n,show:()=>uriShow('gm'),solved:()=>uriMark(n),
+  const find=[...pick(GNB,3),...pick(others,3)].map(n=>({p:`Wo liegt die Gemeinde ${n}? Tippe auf die Gemeinde.`,pick:true,ans:n,show:()=>{uriShow('gm');if(!GNB.includes(n))umap.fitBounds(kpolys.ur.getBounds())},solved:()=>uriMark(n),
    tip:'Lies die Namen auf der Karte. Altdorf ist gelb.'}));
   const dir=pick([['Seedorf','W'],['Bürglen','O'],['Schattdorf','S']],1).map(([n,d])=>({p:`In welcher Himmelsrichtung liegt ${n} von Altdorf aus?`,pad:true,ans:d,show:()=>uriShow('gm'),tip:'Altdorf ist gelb. Norden ist oben.'}));
   const which={p:'Welche Gemeinde ist <b>kein</b> Nachbar von Altdorf?',show:()=>uriShow('gm'),o:shuffle([{h:pick(['Erstfeld','Isenthal','Sisikon','Spiringen','Silenen'],1)[0],ok:true},...pick(GNB,2).map(h=>({h,ok:false}))]),tip:'Nachbarn berühren Altdorf auf der Karte. Das sind Flüelen, Seedorf, Attinghausen, Schattdorf und Bürglen.'};
