@@ -487,8 +487,8 @@ function initUri(){
  if(umap||!window.L){if(!window.L)$('#umap').innerHTML='<p style="padding:20px">Die Karte braucht Internet.</p>';return}
  umap=L.map('umap',{minZoom:8,maxZoom:16});
  ulayers.base=wmts('ch.swisstopo.pixelkarte-grau','jpeg').addTo(umap);
- ulayers.kt=wmts('ch.swisstopo.swissboundaries3d-kanton-flaeche.fill','png',{opacity:.45});
- ulayers.gm=wmts('ch.swisstopo.swissboundaries3d-gemeinde-flaeche.fill','png',{opacity:.45});
+ ulayers.kt=wmts('ch.swisstopo.swissboundaries3d-kanton-flaeche.fill','png',{opacity:.8});
+ ulayers.gm=wmts('ch.swisstopo.swissboundaries3d-gemeinde-flaeche.fill','png',{opacity:.8});
  L.control.scale({imperial:false,position:'bottomleft'}).addTo(umap);
  const N=L.control({position:'topright'});N.onAdd=()=>{const d=L.DomUtil.create('div','northbadge');d.innerHTML=`<svg viewBox="0 0 64 64"><text x="32" y="17" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="15" fill="#d8402b">N</text><path d="M32 20l7 22-7-5-7 5z" fill="#d8402b"/><path d="M32 58l7-16-7 5-7-5z" fill="#9fb8cf"/></svg>`;return d};N.addTo(umap);
  uriReset();
