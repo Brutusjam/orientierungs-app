@@ -285,6 +285,9 @@ const OBJ={
   side:`<rect x="53" y="56" width="14" height="36" fill="#8a5a2b" ${S}/><circle cx="60" cy="38" r="30" fill="#3f8f5a" ${S}/>`,
   top:`<circle cx="60" cy="50" r="38" fill="#3f8f5a" ${S}/><circle cx="46" cy="40" r="10" fill="#357a4c"/><circle cx="72" cy="58" r="12" fill="#357a4c"/><circle cx="66" cy="34" r="7" fill="#4ea66b"/>`}
 };
+// Schwarz-weiss: Farben verraten sonst die Lösung
+for(const k in OBJ)for(const v of ['side','top'])OBJ[k][v]=OBJ[k][v].replace(/fill="#(?!2b2b2b"|333")[0-9a-f]{3,6}"/gi,'fill="#fff"').replace(/stroke="#(?!2b2b2b")[0-9a-f]{3,6}"/gi,'stroke="#2b2b2b"');
+OBJ.tasse.side=OBJ.tasse.side.replace('stroke="#2b2b2b" stroke-width="4"','stroke="#fff" stroke-width="4"');
 const OK=Object.keys(OBJ);
 const ART={tisch:'der',stuhl:'der',bett:'das',wanne:'die',tasse:'die',haus:'das',auto:'das',baum:'der'};
 $('#learnViews').innerHTML=`<figure>${svg(OBJ.tisch.top)}<figcaption>Grundriss</figcaption></figure><figure>${svg(OBJ.tisch.side)}<figcaption>Seitenansicht</figcaption></figure>`;
