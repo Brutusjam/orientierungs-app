@@ -95,15 +95,18 @@ button:focus-visible{outline:4px solid var(--orange);outline-offset:3px}
 .chip.used{visibility:hidden}
 /* map */
 .mapbox{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;align-items:start}
-#map{height:min(68vh,620px);border-radius:20px;border:3px solid var(--line);z-index:0}
+#map,#umap{height:min(68vh,620px);border-radius:20px;border:3px solid var(--line);z-index:0}
 .poi{background:#fff;border:3px solid #1d2a26;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:transform .2s}
 .poi svg{width:100%;height:100%;display:block}
 .poi.hl{transform:scale(1.35);border-color:var(--orange);box-shadow:0 0 0 6px rgba(240,127,26,.45)}
 .poi.start{border-color:var(--blue);box-shadow:0 0 0 6px rgba(30,111,184,.5);transform:scale(1.25)}
 .poi.dim{opacity:.35}
+.kdot{background:#fff;border:3px solid #1d2a26;border-radius:50%;font:800 15px/34px 'Baloo 2',sans-serif;text-align:center;color:#1d2a26;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:transform .2s}
+.kdot.home{background:#f6c343}.kdot.hl{transform:scale(1.3);border-color:#f07f1a;box-shadow:0 0 0 6px rgba(240,127,26,.45)}.kdot.ok{background:#2f9e57;color:#fff}
+.kdot .lb{position:absolute;left:50%;top:40px;transform:translateX(-50%);white-space:nowrap;background:#fff;border-radius:8px;padding:0 6px;font:800 14px/22px Nunito,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.3)}
 .northbadge{background:#fff;border-radius:50%;width:64px;height:64px;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 .leaflet-container{font:14px Nunito,sans-serif}
-@media(max-width:760px){.mapbox{grid-template-columns:minmax(0,1fr)}#map{height:52vh}}
+@media(max-width:760px){.mapbox{grid-template-columns:minmax(0,1fr)}#map,#umap{height:52vh}}
 @media(max-width:600px){.hero .wrap{flex-direction:column;align-items:flex-start}.pad{grid-template-columns:repeat(3,minmax(0,80px))}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -197,6 +200,27 @@ button:focus-visible{outline:4px solid var(--orange);outline-offset:3px}
           <div class="menu" style="grid-template-columns:1fr">
             <button class="mi" data-quiz="k1"><b>Wo ist …?</b><span class="stars" data-stars="k1"></span></button>
             <button class="mi" data-quiz="k2"><b>In welcher Richtung?</b><span class="stars" data-stars="k2"></span></button>
+          </div>
+        </div>
+        <div class="pane-quiz"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATION 5: URI -->
+<section class="view" id="v-uri">
+  <div class="top"><button class="back" data-go="home" aria-label="Zurück">‹</button><h2>Uri und seine Nachbarn</h2></div>
+  <div class="wrap">
+    <div class="mapbox">
+      <div id="umap" role="application" aria-label="Karte von Uri"></div>
+      <div>
+        <div class="pane-menu">
+          <p style="margin:0 0 8px">Uri hat <b>8 Nachbarkantone</b> und Altdorf hat <b>5 Nachbargemeinden</b>. Die Farben auf der Karte zeigen die Kantone oder Gemeinden.</p>
+          <div class="menu" style="grid-template-columns:1fr">
+            <button class="mi" data-quiz="u1"><b>Nachbarkantone finden</b><span class="stars" data-stars="u1"></span></button>
+            <button class="mi" data-quiz="u2"><b>Nachbargemeinden von Altdorf</b><span class="stars" data-stars="u2"></span></button>
+            <button class="mi" data-quiz="u3"><b>Stimmt das?</b><span class="stars" data-stars="u3"></span></button>
           </div>
         </div>
         <div class="pane-quiz"></div>
@@ -363,7 +387,7 @@ const Q={
 function fixArt(q){return q}
 
 /* ---------- quiz engine ---------- */
-const STN={a1:'ansichten',a2:'ansichten',a3:'ansichten',w1:'windrose',w2:'windrose',w3:'windrose',l1:'legende',l2:'legende',l3:'legende',k1:'karte',k2:'karte'};
+const STN={a1:'ansichten',a2:'ansichten',a3:'ansichten',w1:'windrose',w2:'windrose',w3:'windrose',l1:'legende',l2:'legende',l3:'legende',k1:'karte',k2:'karte',u1:'uri',u2:'uri',u3:'uri'};
 const PRAISE=['Super!','Genau!','Richtig, toll!','Bravo!','Perfekt!','Du bist ein Profi!'];
 function startQuiz(key){
  const view=$('#v-'+STN[key]);const menu=$('.pane-menu',view),box=$('.pane-quiz',view);
@@ -371,7 +395,7 @@ function startQuiz(key){
  if(key==='w1')return labelRose(box,key);
  const qs=Q[key]();let i=0,score=[];
  const end=()=>{const good=score.filter(x=>x===2).length;const st=good>=qs.length-1?3:good>=qs.length-3?2:1;
-  store[key]=Math.max(store[key]||0,st);save();refreshStars();mapReset();
+  store[key]=Math.max(store[key]||0,st);save();refreshStars();mapReset();uriReset();
   box.innerHTML=`<div class="done"><div class="big">${starStr(st)}</div><h3>${st===3?'Ausgezeichnet!':st===2?'Gut gemacht!':'Geschafft!'}</h3><p>${good} von ${qs.length} beim ersten Versuch richtig.</p>
   <div class="coach" style="justify-content:center">${kompi('happy')}</div>
   <button class="btn" data-again>Nochmals spielen</button><button class="btn alt" data-menu>Zur Station</button></div>`;
@@ -389,20 +413,20 @@ function startQuiz(key){
    <button class="next">Weiter ›</button>`;
   const bub=$('.bubble',box),kc=$('.kc',box),nx=$('.next',box);
   const plain=q.p.replace(/<[^>]+>/g,'');$('.say',box).onclick=()=>speak(plain);
-  if(q.map)mapTask(q.map);
+  if(q.map)mapTask(q.map);if(q.show)q.show();
   const right=(btn)=>{if(nx.classList.contains('on'))return;score[i]=tries===0?2:1;if(btn)btn.classList.add('ok');
    kc.innerHTML=kompi('happy');bub.textContent=PRAISE[Math.floor(Math.random()*PRAISE.length)];
    if(q.map&&q.map.mode==='dir')bub.textContent+=` Es liegt im ${DIRN[q.ans]}.`;
-   $$('.opt',box).forEach(b=>b.disabled=true);nx.classList.add('on');nx.focus({preventScroll:true});mapSolved(q)};
+   $$('.opt',box).forEach(b=>b.disabled=true);nx.classList.add('on');nx.focus({preventScroll:true});mapSolved(q);if(q.solved)q.solved()};
   const wrong=(btn)=>{tries++;if(btn){btn.classList.add('bad','shake');btn.disabled=true}kc.innerHTML=kompi('oh');bub.textContent='Fast! '+q.tip};
   if(q.pad)$$('[data-d]',box).forEach(b=>b.onclick=()=>b.dataset.d===q.ans?right(b):wrong(b));
   if(q.o)$$('[data-j]',box).forEach(b=>b.onclick=()=>q.o[b.dataset.j].ok?right(b):wrong(b));
-  if(q.map&&q.map.mode==='find')mapPick=id=>{if(nx.classList.contains('on'))return;id===q.ans?right():wrong()};
+  if((q.map&&q.map.mode==='find')||q.pick)mapPick=id=>{if(nx.classList.contains('on'))return;id===q.ans?right():wrong()};
   nx.onclick=()=>{i++;show()};
  };
  show();
 }
-function closeQuiz(view){$('.pane-menu',view).style.display='';$('.pane-quiz',view).style.display='none';$('.pane-quiz',view).innerHTML='';mapReset()}
+function closeQuiz(view){$('.pane-menu',view).style.display='';$('.pane-quiz',view).style.display='none';$('.pane-quiz',view).innerHTML='';mapReset();uriReset()}
 
 /* windrose labelling */
 function labelRose(box,key){
@@ -446,12 +470,74 @@ function mapTask(t){if(!map)return;PL.forEach(p=>{const e=poiEl(p.id);if(e)e.cla
   map.fitBounds(L.latLngBounds([a.ll,b.ll]).pad(.6))}}
 function mapSolved(q){if(!map||!q.map)return;if(q.map.mode==='find'){const e=poiEl(q.ans);if(e)e.classList.add('hl');map.panTo(PL.find(p=>p.id===q.ans).ll)}}
 
+/* ---------- Uri: cantons and municipalities ---------- */
+const KT=[
+ {id:'ur',n:'Uri',ll:[46.8806,8.6406]},{id:'sz',n:'Schwyz',ll:[47.0231,8.6538]},{id:'nw',n:'Nidwalden',ll:[46.9625,8.3627]},
+ {id:'ow',n:'Obwalden',ll:[46.8949,8.2474]},{id:'be',n:'Bern',ll:[46.7287,8.1831]},{id:'vs',n:'Wallis',ll:[46.533,8.3515]},
+ {id:'ti',n:'Tessin',ll:[46.5284,8.6124]},{id:'gr',n:'Graubünden',ll:[46.7029,8.8496]},{id:'gl',n:'Glarus',ll:[46.9194,8.9969]}];
+const GM=[
+ {id:'altdorf',n:'Altdorf',ll:[46.8806,8.6406],home:1},
+ {id:'flueelen',n:'Flüelen',ll:[46.9044,8.6261],nb:1},{id:'seedorf',n:'Seedorf',ll:[46.8826,8.6137],nb:1},
+ {id:'attinghausen',n:'Attinghausen',ll:[46.8633,8.6268],nb:1},{id:'schattdorf',n:'Schattdorf',ll:[46.8618,8.6456],nb:1},
+ {id:'buerglen',n:'Bürglen',ll:[46.8758,8.6677],nb:1},
+ {id:'erstfeld',n:'Erstfeld',ll:[46.8237,8.6489]},{id:'isenthal',n:'Isenthal',ll:[46.9100,8.5600]}];
+let umap=null,ulayers={},udots={};
+function wmts(layer,ext,o={}){return L.tileLayer(`https://wmts.geo.admin.ch/1.0.0/${layer}/default/current/3857/{z}/{x}/{y}.${ext}`,Object.assign({maxNativeZoom:18,maxZoom:19,attribution:'© <a href="https://www.swisstopo.admin.ch/">swisstopo</a>'},o))}
+function initUri(){
+ if(umap||!window.L){if(!window.L)$('#umap').innerHTML='<p style="padding:20px">Die Karte braucht Internet.</p>';return}
+ umap=L.map('umap',{minZoom:8,maxZoom:16});
+ ulayers.base=wmts('ch.swisstopo.pixelkarte-grau','jpeg').addTo(umap);
+ ulayers.kt=wmts('ch.swisstopo.swissboundaries3d-kanton-flaeche.fill','png',{opacity:.45});
+ ulayers.gm=wmts('ch.swisstopo.swissboundaries3d-gemeinde-flaeche.fill','png',{opacity:.45});
+ L.control.scale({imperial:false,position:'bottomleft'}).addTo(umap);
+ const N=L.control({position:'topright'});N.onAdd=()=>{const d=L.DomUtil.create('div','northbadge');d.innerHTML=`<svg viewBox="0 0 64 64"><text x="32" y="17" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="15" fill="#d8402b">N</text><path d="M32 20l7 22-7-5-7 5z" fill="#d8402b"/><path d="M32 58l7-16-7 5-7-5z" fill="#9fb8cf"/></svg>`;return d};N.addTo(umap);
+ uriReset();
+}
+function uriDots(list,showNames){
+ Object.values(udots).forEach(m=>umap.removeLayer(m));udots={};
+ for(const x of list){const home=x.id==='ur'||x.home;
+  const icon=L.divIcon({className:'',html:`<div class="kdot${home?' home':''}" data-k="${x.id}" style="width:40px;height:40px;position:relative">${home?'★':'?'}${home||showNames?`<span class="lb">${x.n}</span>`:''}</div>`,iconSize:[40,40],iconAnchor:[20,20]});
+  udots[x.id]=L.marker(x.ll,{icon}).addTo(umap).on('click',()=>mapPick(x.id))}
+}
+function uriShow(kind,names){if(!umap)return;
+ if(kind==='kt'){umap.removeLayer(ulayers.gm);ulayers.kt.addTo(umap);uriDots(KT,names);umap.fitBounds(L.latLngBounds(KT.map(k=>k.ll)).pad(.12))}
+ else{umap.removeLayer(ulayers.kt);ulayers.gm.addTo(umap);uriDots(GM,names);umap.fitBounds(L.latLngBounds(GM.map(k=>k.ll)).pad(.12))}}
+function uriReset(){if(!umap)return;mapPick=()=>{};uriShow('kt',true)}
+function kEl(id){return document.querySelector(`[data-k="${id}"]`)}
+function uriMark(id,name){const e=kEl(id);if(!e)return;e.classList.add('ok');e.innerHTML='✓<span class="lb">'+name+'</span>'}
+Object.assign(Q,{
+ u1:()=>{const done=[];return shuffle(KT.filter(k=>k.id!=='ur')).map(k=>({p:`Wo liegt der Kanton ${k.n}? Tippe auf den richtigen Punkt.`,pick:true,ans:k.id,
+  show:()=>{if(!done.length)uriShow('kt',false);done.forEach(d=>uriMark(d.id,d.n))},solved:()=>{done.push(k);uriMark(k.id,k.n)},
+  tip:({sz:'Schwyz liegt nördlich von Uri, am Vierwaldstättersee.',nw:'Nidwalden liegt im Nordwesten, Richtung Stans.',ow:'Obwalden liegt westlich, Richtung Sarnen und Engelberg.',be:'Bern ist gross und liegt im Westen.',vs:'Das Wallis liegt im Südwesten, hinter dem Furkapass.',ti:'Das Tessin liegt im Süden, hinter dem Gotthard.',gr:'Graubünden liegt im Südosten, über den Oberalppass.',gl:'Glarus liegt im Osten, über den Klausenpass.'})[k.id]}))},
+ u2:()=>{const nb=GM.filter(g=>g.nb),non=GM.filter(g=>!g.nb&&!g.home);
+  const find=pick(nb,4).map(g=>({p:`Wo liegt die Nachbargemeinde ${g.n}? Tippe auf den richtigen Punkt.`,pick:true,ans:g.id,show:()=>uriShow('gm',false),solved:()=>uriMark(g.id,g.n),
+   tip:({flueelen:'Flüelen liegt am See, nördlich von Altdorf.',seedorf:'Seedorf liegt westlich, auf der anderen Seite der Reuss.',attinghausen:'Attinghausen liegt im Südwesten, über der Reuss.',schattdorf:'Schattdorf liegt südlich von Altdorf.',buerglen:'Bürglen liegt östlich, am Eingang zum Schächental.'})[g.id]}));
+  const dir=[['Seedorf','W'],['Bürglen','O'],['Schattdorf','S']].map(([n,d])=>({p:`In welcher Himmelsrichtung liegt ${n} von Altdorf aus?`,pad:true,ans:d,show:()=>uriShow('gm',true),tip:'Altdorf ist der gelbe Stern. Norden ist oben.'}));
+  const which={p:'Welche Gemeinde ist <b>kein</b> Nachbar von Altdorf?',show:()=>uriShow('gm',true),o:shuffle([{h:pick(non,1)[0].n,ok:true},...pick(nb,2).map(g=>({h:g.n,ok:false}))]),tip:'Die Nachbarn sind Flüelen, Seedorf, Attinghausen, Schattdorf und Bürglen.'};
+  return [...find,...shuffle([...dir,which])]},
+ u3:()=>pick([
+  ['Schwyz liegt nördlich von Altdorf.',1,'Schwyz liegt auf der Karte oberhalb von Altdorf, also im Norden.'],
+  ['Altdorf liegt südlich von Schwyz.',1,'Wenn Schwyz nördlich von Altdorf liegt, dann liegt Altdorf südlich von Schwyz.'],
+  ['Horw liegt nördlich von Luzern.',0,'Horw liegt auf der Karte unterhalb von Luzern, also im Süden.'],
+  ['Engelberg liegt östlich von Altdorf.',0,'Engelberg liegt links von Altdorf, also im Westen.'],
+  ['Der Kanton Tessin liegt südlich von Uri.',1,'Das Tessin liegt hinter dem Gotthard, im Süden.'],
+  ['Der Kanton Glarus liegt westlich von Uri.',0,'Glarus liegt rechts von Uri, also im Osten.'],
+  ['Der Kanton Bern liegt östlich von Uri.',0,'Bern liegt links von Uri, also im Westen.'],
+  ['Der Urnersee liegt nördlich von Altdorf.',1,'Der See ist oben auf der Karte, also im Norden.'],
+  ['Andermatt liegt nördlich von Altdorf.',0,'Andermatt liegt weiter oben im Tal, Richtung Gotthard, also im Süden.'],
+  ['Erstfeld liegt südlich von Altdorf.',1,'Erstfeld liegt im Reusstal unterhalb von Altdorf auf der Karte, im Süden.'],
+  ['Luzern ist ein Nachbarkanton von Uri.',0,'Luzern grenzt nicht an Uri. Dazwischen liegen Schwyz, Nidwalden und Obwalden.'],
+  ['Graubünden ist ein Nachbarkanton von Uri.',1,'Ja, über den Oberalppass kommt man nach Graubünden.']],8).map(([t,ok,tip])=>({
+  p:`Stimmt das? «${t}»`,show:()=>uriShow('kt',true),o:[{h:'Stimmt ✓',ok:!!ok},{h:'Stimmt nicht ✗',ok:!ok}],tip}))
+});
+
 /* ---------- home & routing ---------- */
 const STATIONS=[
  {id:'ansichten',t:'Von oben oder von der Seite?',d:'Grundriss und Seitenansicht',keys:['a1','a2','a3'],ic:svg(OBJ.haus.side)},
  {id:'windrose',t:'Die Windrose',d:'Nie Ohne Seife Waschen',keys:['w1','w2','w3'],ic:roseSVG(false)},
  {id:'legende',t:'Legenden-Detektiv',d:'Zeichen und Farben auf der Karte',keys:['l1','l2','l3'],ic:svg(`<g transform="translate(4 8) scale(1.5)">${P.bahnhof.i}</g><g transform="translate(58 44) scale(1.5)">${P.kirche.i}</g>`,'0 0 120 110')},
- {id:'karte',t:'Unterwegs in Altdorf',d:'Die echte Landeskarte',keys:['k1','k2'],ic:svg(`<rect x="8" y="8" width="104" height="84" rx="10" fill="#eef3e2" stroke="#1d2a26" stroke-width="3"/><path d="M8 70q30-20 50-6t54-16" stroke="#5fb6e8" stroke-width="8" fill="none"/><path d="M70 8q-10 40 12 84" stroke="#d8402b" stroke-width="5" fill="none"/><circle cx="40" cy="36" r="9" fill="#f07f1a" stroke="#1d2a26" stroke-width="3"/>`)}
+ {id:'karte',t:'Unterwegs in Altdorf',d:'Die echte Landeskarte',keys:['k1','k2'],ic:svg(`<rect x="8" y="8" width="104" height="84" rx="10" fill="#eef3e2" stroke="#1d2a26" stroke-width="3"/><path d="M8 70q30-20 50-6t54-16" stroke="#5fb6e8" stroke-width="8" fill="none"/><path d="M70 8q-10 40 12 84" stroke="#d8402b" stroke-width="5" fill="none"/><circle cx="40" cy="36" r="9" fill="#f07f1a" stroke="#1d2a26" stroke-width="3"/>`)},
+ {id:'uri',t:'Uri und seine Nachbarn',d:'Nachbarkantone und Nachbargemeinden',keys:['u1','u2','u3'],ic:svg(`<path d="M30 10L70 6L92 30L84 62L96 86L56 94L34 76L22 46Z" fill="#f6c343" stroke="#1d2a26" stroke-width="3"/><path d="M30 10L8 20L4 60L22 46ZM92 30L116 40L112 80L96 86ZM56 94L50 100M34 76L10 88" fill="#9fb8cf" stroke="#1d2a26" stroke-width="3"/><text x="58" y="56" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="20" fill="#1d2a26">UR</text>`)}
 ];
 function refreshStars(){
  $('#stations').innerHTML=STATIONS.map((s,i)=>{const got=s.keys.reduce((a,k)=>a+(store[k]||0),0),max=s.keys.length*3;
@@ -462,6 +548,7 @@ function go(id){
  $$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+id));window.scrollTo(0,0);
  const v=$('#v-'+id);if(v&&id!=='home')closeQuiz(v);
  if(id==='karte'){initMap();setTimeout(()=>{if(map){map.invalidateSize();mapReset()}},60)}
+ if(id==='uri'){initUri();setTimeout(()=>{if(umap){umap.invalidateSize();uriReset()}},60)}
  if(location.hash!=='#'+id)history.replaceState(null,'','#'+id);
 }
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}
