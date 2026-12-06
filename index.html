@@ -295,7 +295,7 @@ const PL=[
 const DIRS=['N','NO','O','SO','S','SW','W','NW'];
 const DIRN={N:'Norden',NO:'Nordosten',O:'Osten',SO:'Südosten',S:'Süden',SW:'Südwesten',W:'Westen',NW:'Nordwesten'};
 function bearing(a,b){const dy=(b[0]-a[0])*111320,dx=(b[1]-a[1])*111320*Math.cos(a[0]*Math.PI/180);let g=Math.atan2(dx,dy)*180/Math.PI;if(g<0)g+=360;return g}
-function dirOf(a,b){const g=bearing(a,b);const i=Math.round(g/45)%8;const off=Math.abs(((g-i*45+540)%360)-180);return {d:DIRS[i],clear:Math.abs(180-off)<=14}}
+function dirOf(a,b){const g=bearing(a,b);const i=Math.round(g/45)%8;const off=Math.abs(((g-i*45+540)%360)-180);return {d:DIRS[i],clear:off<=14}}
 
 /* ---------- direction pad ---------- */
 const PADORDER=['NW','N','NO','W',null,'O','SW','S','SO'];
@@ -355,7 +355,7 @@ const Q={
  ]).map(([p,a,w])=>({p,o:shuffle([{h:a,ok:true},...w.map(h=>({h,ok:false}))]),tip:'Denk an die Farben in der Natur: Wasser, Wald, Wiese.'})),
  k1:()=>pick(PL,8).map(pl=>({p:`Wo ist ${pl.der}? Tippe auf das richtige Zeichen auf der Karte.`,map:{mode:'find',target:pl.id},ans:pl.id,
   tip:`Schau in der Legende nach: ${P[pl.id].n} sieht so aus. Suche dieses Zeichen.`,legend:pl.id})),
- k2:()=>{const pairs=[];for(const a of PL)for(const b of PL){if(a===b)continue;const r=dirOf(a.ll,b.ll);if(r.clear)pairs.push({a,b,d:r.d})}
+ k2:()=>{const pairs=[];for(const a of PL)for(const b of PL){if(a===b||(a.id+b.id).match(/schulesport|sportschule/))continue;const r=dirOf(a.ll,b.ll);if(r.clear)pairs.push({a,b,d:r.d})}
   const firstSchool=pairs.filter(x=>x.a.id==='schule');const rest=pairs.filter(x=>x.a.id!=='schule');
   return [...pick(firstSchool,3),...pick(rest,5)].map(({a,b,d})=>({p:`Du stehst ${a.id==='bahnhof'?'beim':a.id==='kirche'||a.id==='seilbahn'?'bei der':'beim'} ${a.n} (blau). In welcher Richtung liegt ${b.der} (orange)?`,
    map:{mode:'dir',from:a.id,to:b.id},pad:true,ans:d,tip:'Norden ist oben auf der Karte. Leg deinen Finger auf das blaue Zeichen und fahr zum orangen.'}))}
