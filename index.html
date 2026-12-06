@@ -363,7 +363,6 @@ const Q={
   ['das Schächental','O','Das Schächental geht von Altdorf nach rechts weg, nach Osten.'],
   ['der Gitschen','W','Der Gitschen ist der Berg auf der anderen Seite der Reuss, im Westen.'],
   ['der Bristen','S','Der Bristen liegt im Süden, Richtung Gotthard.'],
-  ['Flüelen','N','Flüelen liegt am See, also im Norden.'],
   ['Bürglen','O','Bürglen liegt am Eingang zum Schächental, im Osten.'],
   ['Schattdorf','S','Schattdorf liegt südlich von Altdorf.'],
   ['Seedorf','W','Seedorf liegt auf der anderen Seite der Reuss, im Westen.']],8).map(([n,d,t])=>({
@@ -577,46 +576,49 @@ function initUri(){
  for(const n in GMG){gpolys[n]=L.polygon(rings(GMG[n]),{color:'#1d2a26',weight:2,fillColor:n==='Altdorf'?'#f6c343':GPAL[i++%GPAL.length],fillOpacity:1}).on('click',()=>mapPick(n)).addTo(ggroup)}
  uriReset();
 }
-function kLabel(id,txt){const pg=kpolys[id];pg.unbindTooltip();if(txt)pg.bindTooltip((/[A-Za-zÄÖÜäöü]/.test(txt)?wimg(id,24):'')+txt,{permanent:true,direction:'center',className:'ktip',interactive:false}).openTooltip()}
-function gLabel(n,txt){const pg=gpolys[n];pg.unbindTooltip();pg.bindTooltip(wimg(n,18)+txt,{permanent:true,direction:'center',className:'ktip gtip',interactive:false}).openTooltip()}
-function uriShow(kind,names){if(!umap)return;
+function kLabel(id,txt,w=true){const pg=kpolys[id];pg.unbindTooltip();if(txt)pg.bindTooltip((w?wimg(id,24):'')+txt,{permanent:true,direction:'center',className:'ktip',interactive:false}).openTooltip()}
+function gLabel(n,txt,w=true){const pg=gpolys[n];pg.unbindTooltip();const h=(w?wimg(n,22):'')+txt;if(h)pg.bindTooltip(h,{permanent:true,direction:'center',className:'ktip gtip',interactive:false}).openTooltip()}
+/* mode: both | names | wappen | none */
+function uriShow(kind,mode='both'){if(!umap)return;const nm=mode==='both'||mode==='names',wp=mode==='both'||mode==='wappen';
  if(kind==='kt'){umap.removeLayer(ggroup);kgroup.addTo(umap);
-  for(const id in kpolys){kpolys[id].setStyle({fillColor:KCOL[id]||'#d4d4d4'});if(id in KCOL)kLabel(id,id==='ur'?'★ Uri':names?KNAME[id]:'')}
+  for(const id in kpolys){kpolys[id].setStyle({fillColor:KCOL[id]||'#d4d4d4'});if(id in KCOL)kLabel(id,id==='ur'?(nm?'★ Uri':'★'):nm?KNAME[id]:'',wp&&(nm||id==='ur'))}
   umap.fitBounds(kpolys.ur.getBounds().pad(.75))}
  else{umap.removeLayer(kgroup);ggroup.addTo(umap);let i=0;
-  for(const n in gpolys){gpolys[n].setStyle({fillColor:n==='Altdorf'?'#f6c343':GPAL[i++%GPAL.length]});gLabel(n,n==='Altdorf'?'★ Altdorf':n)}
+  for(const n in gpolys){gpolys[n].setStyle({fillColor:n==='Altdorf'?'#f6c343':GPAL[i++%GPAL.length]});gLabel(n,n==='Altdorf'?(nm?'★ Altdorf':'★'):nm?n:'',wp)}
   umap.fitBounds(L.latLngBounds([[46.75,8.52],[46.96,8.78]]))}}
-function uriReset(){if(!umap)return;mapPick=()=>{};uriShow('kt',true)}
+function uriReset(){if(!umap)return;mapPick=()=>{};uriShow('kt','both')}
 function uriMark(id,name){if(kpolys[id]&&umap.hasLayer(kgroup)){kpolys[id].setStyle({fillColor:'#5cc584'});kLabel(id,'✓ '+name);return}
  if(gpolys[id]&&umap.hasLayer(ggroup)){gpolys[id].setStyle({fillColor:'#5cc584'});gLabel(id,'✓ '+id)}}
 Object.assign(Q,{
  u1:()=>{const done=[];return shuffle(KT.filter(k=>k.id!=='ur')).map(k=>({p:`Wo liegt der Kanton ${k.n}? Tippe auf den Kanton.`,pick:true,ans:k.id,
-  show:()=>{if(!done.length)uriShow('kt',false);done.forEach(d=>uriMark(d.id,d.n))},solved:()=>{done.push(k);uriMark(k.id,k.n)},
+  show:()=>{if(!done.length)uriShow('kt','none');done.forEach(d=>uriMark(d.id,d.n))},solved:()=>{done.push(k);uriMark(k.id,k.n)},
   tip:({sz:'Schwyz liegt nördlich von Uri, am Vierwaldstättersee.',nw:'Nidwalden liegt im Nordwesten, Richtung Stans.',ow:'Obwalden liegt westlich, Richtung Sarnen und Engelberg.',be:'Bern ist gross und liegt im Westen.',vs:'Das Wallis liegt im Südwesten, hinter dem Furkapass.',ti:'Das Tessin liegt im Süden, hinter dem Gotthard.',gr:'Graubünden liegt im Südosten, über den Oberalppass.',gl:'Glarus liegt im Osten, über den Klausenpass.'})[k.id]}))},
  u4:()=>{const all=[...Object.keys(KNAME).filter(k=>WAP[k]).map(k=>({k,n:'des Kantons '+KNAME[k]})),...Object.keys(GMG).map(k=>({k,n:'der Gemeinde '+k}))];
-  return pick(all,8).map(x=>({p:`Welches ist das Wappen ${x.n}?`,show:()=>{const c=x.n.startsWith('des');uriShow(c?'kt':'gm',true);if(!c)umap.fitBounds(kpolys.ur.getBounds())},
+  return pick(all,8).map(x=>({p:`Welches ist das Wappen ${x.n}?`,show:()=>{const c=x.n.startsWith('des');uriShow(c?'kt':'gm','names');if(!c)umap.fitBounds(kpolys.ur.getBounds())},
    o:shuffle([{h:wimg(x.k,72),ok:true},...pick(all.filter(y=>y.k!==x.k&&y.n.slice(0,3)===x.n.slice(0,3)),2).map(y=>({h:wimg(y.k,72),ok:false}))]),
    tip:'Schau auf der Karte nach: Dort steht bei jedem Namen das Wappen.'}))},
  u2:()=>{const others=Object.keys(GMG).filter(n=>n!=='Altdorf'&&!GNB.includes(n));
-  const find=[...pick(GNB,3),...pick(others,3)].map(n=>({p:`Wo liegt die Gemeinde ${n}? Tippe auf die Gemeinde.`,pick:true,ans:n,show:()=>{uriShow('gm');if(!GNB.includes(n))umap.fitBounds(kpolys.ur.getBounds())},solved:()=>uriMark(n),
-   tip:'Lies die Namen auf der Karte. Altdorf ist gelb.'}));
-  const dir=pick([['Seedorf','W'],['Bürglen','O'],['Schattdorf','S']],1).map(([n,d])=>({p:`In welcher Himmelsrichtung liegt ${n} von Altdorf aus?`,pad:true,ans:d,show:()=>uriShow('gm'),tip:'Altdorf ist gelb. Norden ist oben.'}));
+  const find=[...pick(GNB,3),...pick(others,3)].map(n=>({p:`Wo liegt die Gemeinde ${n}? Tippe auf die Gemeinde.`,pick:true,ans:n,show:()=>{uriShow('gm','wappen');if(!GNB.includes(n))umap.fitBounds(kpolys.ur.getBounds())},solved:()=>uriMark(n),
+   tip:'Schau auf die Wappen. Altdorf ist gelb. Nachbargemeinden berühren Altdorf.'}));
+  const dir=pick([['Seedorf','W'],['Bürglen','O'],['Erstfeld','S']],1).map(([n,d])=>({p:`In welcher Himmelsrichtung liegt ${n} von Altdorf aus?`,pad:true,ans:d,show:()=>uriShow('gm'),tip:'Altdorf ist gelb. Norden ist oben.'}));
   const which={p:'Welche Gemeinde ist <b>kein</b> Nachbar von Altdorf?',show:()=>uriShow('gm'),o:shuffle([{h:pick(['Erstfeld','Isenthal','Sisikon','Spiringen','Silenen'],1)[0],ok:true},...pick(GNB,2).map(h=>({h,ok:false}))]),tip:'Nachbarn berühren Altdorf auf der Karte. Das sind Flüelen, Seedorf, Attinghausen, Schattdorf und Bürglen.'};
   return [...shuffle(find),...dir,which]},
  u3:()=>pick([
-  ['Schwyz liegt nördlich von Altdorf.',1,'Schwyz liegt auf der Karte oberhalb von Altdorf, also im Norden.'],
-  ['Altdorf liegt südlich von Schwyz.',1,'Wenn Schwyz nördlich von Altdorf liegt, dann liegt Altdorf südlich von Schwyz.'],
-  ['Horw liegt nördlich von Luzern.',0,'Horw liegt auf der Karte unterhalb von Luzern, also im Süden.'],
-  ['Engelberg liegt östlich von Altdorf.',0,'Engelberg liegt links von Altdorf, also im Westen.'],
-  ['Der Kanton Tessin liegt südlich von Uri.',1,'Das Tessin liegt hinter dem Gotthard, im Süden.'],
+  ['Der Kanton Schwyz liegt nördlich von Uri.',1,'Schwyz liegt auf der Karte oberhalb von Uri, also im Norden.'],
+  ['Der Kanton Uri liegt südlich von Schwyz.',1,'Wenn Schwyz nördlich von Uri liegt, dann liegt Uri südlich von Schwyz.'],
+  ['Der Kanton Tessin liegt südlich von Uri.',1,'Das Tessin liegt unterhalb von Uri, hinter dem Gotthard, also im Süden.'],
+  ['Der Kanton Tessin liegt nördlich von Uri.',0,'Das Tessin liegt unterhalb von Uri, also im Süden.'],
+  ['Der Kanton Obwalden liegt östlich von Uri.',0,'Obwalden liegt links von Uri, also im Westen.'],
+  ['Der Kanton Wallis liegt südwestlich von Uri.',1,'Das Wallis liegt links unten von Uri, also im Südwesten.'],
+  ['Der Kanton Wallis liegt nordöstlich von Uri.',0,'Das Wallis liegt links unten von Uri, also im Südwesten.'],
   ['Der Kanton Glarus liegt westlich von Uri.',0,'Glarus liegt rechts von Uri, also im Osten.'],
   ['Der Kanton Bern liegt östlich von Uri.',0,'Bern liegt links von Uri, also im Westen.'],
-  ['Der Urnersee liegt nördlich von Altdorf.',1,'Der See ist oben auf der Karte, also im Norden.'],
-  ['Andermatt liegt nördlich von Altdorf.',0,'Andermatt liegt weiter oben im Tal, Richtung Gotthard, also im Süden.'],
-  ['Erstfeld liegt südlich von Altdorf.',1,'Erstfeld liegt im Reusstal unterhalb von Altdorf auf der Karte, im Süden.'],
-  ['Luzern ist ein Nachbarkanton von Uri.',0,'Luzern grenzt nicht an Uri. Dazwischen liegen Schwyz, Nidwalden und Obwalden.'],
-  ['Graubünden ist ein Nachbarkanton von Uri.',1,'Ja, über den Oberalppass kommt man nach Graubünden.']],8).map(([t,ok,tip])=>({
-  p:`Stimmt das? «${t}»`,show:()=>uriShow('kt',true),o:[{h:'Stimmt ✓',ok:!!ok},{h:'Stimmt nicht ✗',ok:!ok}],tip}))
+  ['Der Kanton Nidwalden liegt südlich von Uri.',0,'Nidwalden liegt links oben von Uri, also im Nordwesten.'],
+  ['Der Kanton Luzern ist ein Nachbarkanton von Uri.',0,'Luzern berührt Uri nicht. Dazwischen liegen Schwyz, Nidwalden und Obwalden.'],
+  ['Der Kanton Zug ist ein Nachbarkanton von Uri.',0,'Zug berührt Uri nicht. Dazwischen liegt Schwyz.'],
+  ['Der Kanton Graubünden ist ein Nachbarkanton von Uri.',1,'Ja, Graubünden berührt Uri im Osten und Südosten.'],
+  ['Der Kanton Bern ist ein Nachbarkanton von Uri.',1,'Ja, Bern berührt Uri im Westen.']],8).map(([t,ok,tip])=>({
+  p:`Stimmt das? «${t}»`,show:()=>uriShow('kt','both'),o:[{h:'Stimmt ✓',ok:!!ok},{h:'Stimmt nicht ✗',ok:!ok}],tip}))
 });
 
 /* ---------- home & routing ---------- */
