@@ -509,6 +509,7 @@ function initUri(){
  ulayers.gm=wmts('ch.swisstopo.swissboundaries3d-gemeinde-flaeche.fill','png',{opacity:.8});
  L.control.scale({imperial:false,position:'bottomleft'}).addTo(umap);
  const N=L.control({position:'topright'});N.onAdd=()=>{const d=L.DomUtil.create('div','northbadge');d.innerHTML=`<svg viewBox="0 0 64 64"><text x="32" y="17" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="15" fill="#d8402b">N</text><path d="M32 20l7 22-7-5-7 5z" fill="#d8402b"/><path d="M32 58l7-16-7 5-7-5z" fill="#9fb8cf"/></svg>`;return d};N.addTo(umap);
+ umap.attributionControl.addAttribution('Grenzen © swisstopo');
  kgroup=L.layerGroup();
  for(const id in KTG){const rings=KTG[id].map(r=>r.split(' ').map(p=>{const[x,y]=p.split(',');return[+y,+x]}));
   kpolys[id]=L.polygon(rings,{color:'#1d2a26',weight:2.5,fillColor:KCOL[id],fillOpacity:1}).on('click',()=>mapPick(id)).addTo(kgroup)}
@@ -525,7 +526,7 @@ function uriShow(kind,names){if(!umap)return;
  const el=$('#umap');
  if(kind==='kt'){umap.removeLayer(ulayers.gm);umap.removeLayer(ulayers.base);uriDots([],false);kgroup.addTo(umap);el.classList.add('flat');
   for(const id in kpolys){kpolys[id].setStyle({fillColor:KCOL[id]});kLabel(id,id==='ur'?'★ Uri':names?KNAME[id]:'')}
-  umap.fitBounds(kgroup.getLayers().reduce((b,l)=>b.extend(l.getBounds()),L.latLngBounds([])).pad(.02))}
+  umap.fitBounds(kpolys.ur.getBounds().pad(.75))}
  else{umap.removeLayer(kgroup);el.classList.remove('flat');ulayers.base.addTo(umap);ulayers.gm.addTo(umap);uriDots(GM,names);umap.fitBounds(L.latLngBounds(GM.map(k=>k.ll)).pad(.12))}}
 function uriReset(){if(!umap)return;mapPick=()=>{};uriShow('kt',true)}
 function kEl(id){return document.querySelector(`[data-k="${id}"]`)}
