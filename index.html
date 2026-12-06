@@ -101,7 +101,7 @@ button:focus-visible{outline:4px solid var(--orange);outline-offset:3px}
 .poi.hl{transform:scale(1.35);border-color:var(--orange);box-shadow:0 0 0 6px rgba(240,127,26,.45)}
 .poi.start{border-color:var(--blue);box-shadow:0 0 0 6px rgba(30,111,184,.5);transform:scale(1.25)}
 .poi.dim{opacity:.35}
-.flat{background:#d7ecf8!important}.ktip{background:#fff;border:0;border-radius:8px;padding:1px 8px;font:800 14px Nunito,sans-serif;color:#1d2a26;box-shadow:0 1px 4px rgba(0,0,0,.3)}.ktip:before{display:none}.gtip{font-size:12px;padding:0 5px}
+.flat{background:#d7ecf8!important}.ktip{background:#fff;border:0;border-radius:8px;padding:1px 8px;font:800 14px Nunito,sans-serif;color:#1d2a26;box-shadow:0 1px 4px rgba(0,0,0,.3)}.ktip:before{display:none}.gtip{font-size:12px;padding:0 5px}.ktip img{display:inline-block}
 .kdot{background:#fff;border:3px solid #1d2a26;border-radius:50%;font:800 15px/34px 'Baloo 2',sans-serif;text-align:center;color:#1d2a26;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:transform .2s}
 .kdot.home{background:#f6c343}.kdot.hl{transform:scale(1.3);border-color:#f07f1a;box-shadow:0 0 0 6px rgba(240,127,26,.45)}.kdot.ok{background:#2f9e57;color:#fff}
 .kdot .lb{position:absolute;left:50%;top:40px;transform:translateX(-50%);white-space:nowrap;background:#fff;border-radius:8px;padding:0 6px;font:800 14px/22px Nunito,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.3)}
@@ -217,11 +217,12 @@ button:focus-visible{outline:4px solid var(--orange);outline-offset:3px}
       <div id="umap" role="application" aria-label="Karte von Uri"></div>
       <div>
         <div class="pane-menu">
-          <p style="margin:0 0 8px">Uri hat <b>8 Nachbarkantone</b> und Altdorf hat <b>5 Nachbargemeinden</b>. Jede Farbe ist ein Kanton oder eine Gemeinde. Uri und Altdorf sind gelb.</p>
+          <p style="margin:0 0 8px">Uri hat <b>8 Nachbarkantone</b> und Altdorf hat <b>5 Nachbargemeinden</b>. Jede Farbe ist ein Kanton oder eine Gemeinde. Uri und Altdorf sind gelb. Jeder Kanton und jede Gemeinde hat ein eigenes Wappen.</p><p id="wapRow" style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px"></p>
           <div class="menu" style="grid-template-columns:1fr">
             <button class="mi" data-quiz="u1"><b>Nachbarkantone finden</b><span class="stars" data-stars="u1"></span></button>
             <button class="mi" data-quiz="u2"><b>Nachbargemeinden von Altdorf</b><span class="stars" data-stars="u2"></span></button>
             <button class="mi" data-quiz="u3"><b>Stimmt das?</b><span class="stars" data-stars="u3"></span></button>
+            <button class="mi" data-quiz="u4"><b>Wappen-Quiz</b><span class="stars" data-stars="u4"></span></button>
           </div>
         </div>
         <div class="pane-quiz"></div>
@@ -391,7 +392,7 @@ const Q={
 function fixArt(q){return q}
 
 /* ---------- quiz engine ---------- */
-const STN={a1:'ansichten',a2:'ansichten',a3:'ansichten',w1:'windrose',w2:'windrose',w3:'windrose',l1:'legende',l2:'legende',l3:'legende',k1:'karte',k2:'karte',u1:'uri',u2:'uri',u3:'uri'};
+const STN={a1:'ansichten',a2:'ansichten',a3:'ansichten',w1:'windrose',w2:'windrose',w3:'windrose',l1:'legende',l2:'legende',l3:'legende',k1:'karte',k2:'karte',u1:'uri',u2:'uri',u3:'uri',u4:'uri'};
 const PRAISE=['Super!','Genau!','Richtig, toll!','Bravo!','Perfekt!','Du bist ein Profi!'];
 function startQuiz(key){
  const view=$('#v-'+STN[key]);const menu=$('.pane-menu',view),box=$('.pane-quiz',view);
@@ -540,6 +541,26 @@ const GMG={
 "Unterschächen":["8.828,46.922 8.836,46.908 8.849,46.913 8.848,46.891 8.859,46.881 8.848,46.877 8.859,46.859 8.848,46.853 8.851,46.844 8.839,46.829 8.817,46.829 8.793,46.822 8.781,46.811 8.759,46.807 8.737,46.812 8.737,46.817 8.711,46.821 8.705,46.831 8.712,46.834 8.713,46.844 8.730,46.842 8.740,46.851 8.749,46.851 8.755,46.873 8.777,46.889 8.780,46.902 8.790,46.911 8.808,46.911"],
 "Wassen":["8.518,46.781 8.540,46.775 8.537,46.767 8.546,46.752 8.573,46.740 8.592,46.723 8.615,46.714 8.637,46.713 8.635,46.683 8.579,46.676 8.564,46.683 8.533,46.683 8.507,46.697 8.487,46.717 8.449,46.712 8.450,46.730 8.441,46.738 8.439,46.752 8.448,46.763"]
 };
+/* Wappen: Wikimedia Commons (gemeinfrei) */
+const WB='https://upload.wikimedia.org/wikipedia/commons/thumb/';
+const WAP={
+ ur:'1/10/Wappen_Uri_matt.svg/120px-Wappen_Uri_matt.svg.png',sz:'e/ee/Wappen_Schwyz_matt.svg/120px-Wappen_Schwyz_matt.svg.png',
+ nw:'b/bd/Wappen_Nidwalden_matt.svg/120px-Wappen_Nidwalden_matt.svg.png',ow:'1/1a/Wappen_Obwalden_matt.svg/120px-Wappen_Obwalden_matt.svg.png',
+ be:'b/b6/CHE_Bern_COA.svg/120px-CHE_Bern_COA.svg.png',vs:'a/a3/Wappen_Wallis_matt.svg/120px-Wappen_Wallis_matt.svg.png',
+ ti:'8/87/Wappen_Tessin_matt.svg/120px-Wappen_Tessin_matt.svg.png',gr:'1/19/Wappen_Graub%C3%BCnden_matt.svg/120px-Wappen_Graub%C3%BCnden_matt.svg.png',
+ gl:'0/0e/Wappen_Glarus_matt.svg/120px-Wappen_Glarus_matt.svg.png',
+ 'Altdorf':'a/af/CHE_Altdorf_COA.svg/120px-CHE_Altdorf_COA.svg.png','Andermatt':'f/fe/Andermatt-coat_of_arms.svg/120px-Andermatt-coat_of_arms.svg.png',
+ 'Attinghausen':'d/d1/CHE_Attinghausen_COA.svg/120px-CHE_Attinghausen_COA.svg.png','Bürglen':'b/b9/Wappen_B%C3%BCrglen_UR.svg/120px-Wappen_B%C3%BCrglen_UR.svg.png',
+ 'Erstfeld':'2/27/CHE_Erstfeld_COA.svg/120px-CHE_Erstfeld_COA.svg.png','Flüelen':'2/2e/Fl%C3%BCelen-coat_of_arms.svg/120px-Fl%C3%BCelen-coat_of_arms.svg.png',
+ 'Göschenen':'6/6f/G%C3%B6schenen-coat_of_arms.svg/120px-G%C3%B6schenen-coat_of_arms.svg.png','Gurtnellen':'c/c5/Gurtnellen_Wappen.svg/120px-Gurtnellen_Wappen.svg.png',
+ 'Hospental':'2/21/Wappen_Hospental.svg/120px-Wappen_Hospental.svg.png','Isenthal':'5/5c/Isenthal-coat_of_arms.svg/120px-Isenthal-coat_of_arms.svg.png',
+ 'Realp':'6/66/Realp-coat_of_arms.svg/120px-Realp-coat_of_arms.svg.png','Schattdorf':'9/90/CHE_Schattdorf_COA.svg/120px-CHE_Schattdorf_COA.svg.png',
+ 'Seedorf':'7/7e/CHE_Seedorf_UR_COA.svg/120px-CHE_Seedorf_UR_COA.svg.png','Seelisberg':'9/90/Wappen_Seelisberg_UR.svg/120px-Wappen_Seelisberg_UR.svg.png',
+ 'Silenen':'a/a3/Wappen_Silenen.svg/120px-Wappen_Silenen.svg.png','Sisikon':'4/46/Sisikon-coat_of_arms.svg/120px-Sisikon-coat_of_arms.svg.png',
+ 'Spiringen':'a/a0/CHE_Spiringen_COA.svg/120px-CHE_Spiringen_COA.svg.png','Unterschächen':'5/53/CHE_Unterschaechen_COA.svg/120px-CHE_Unterschaechen_COA.svg.png',
+ 'Wassen':'e/e2/CHE_Wassen_COA.svg/120px-CHE_Wassen_COA.svg.png'};
+const wimg=(k,h)=>WAP[k]?`<img src="${WB+WAP[k]}" alt="" style="height:${h}px;vertical-align:middle;margin-right:4px">`:'';
+{const wr=$('#wapRow');if(wr)wr.innerHTML=Object.keys(KNAME).filter(k=>WAP[k]).map(k=>`<span style="text-align:center;font-size:12px;width:64px">${wimg(k,34).replace('margin-right:4px','')}<br>${KNAME[k]}</span>`).join('')}
 const GNB=['Flüelen','Seedorf','Attinghausen','Schattdorf','Bürglen'];
 const GPAL=['#cfe6c3','#f6d5b8','#d6d0f0','#c6e3ef','#f2cfe0','#e7e3b8'];
 let gpolys={},ggroup=null;
@@ -556,8 +577,8 @@ function initUri(){
  for(const n in GMG){gpolys[n]=L.polygon(rings(GMG[n]),{color:'#1d2a26',weight:2,fillColor:n==='Altdorf'?'#f6c343':GPAL[i++%GPAL.length],fillOpacity:1}).on('click',()=>mapPick(n)).addTo(ggroup)}
  uriReset();
 }
-function kLabel(id,txt){const pg=kpolys[id];pg.unbindTooltip();if(txt)pg.bindTooltip(txt,{permanent:true,direction:'center',className:'ktip',interactive:false}).openTooltip()}
-function gLabel(n,txt){const pg=gpolys[n];pg.unbindTooltip();pg.bindTooltip(txt,{permanent:true,direction:'center',className:'ktip gtip',interactive:false}).openTooltip()}
+function kLabel(id,txt){const pg=kpolys[id];pg.unbindTooltip();if(txt)pg.bindTooltip((/[A-Za-zÄÖÜäöü]/.test(txt)?wimg(id,24):'')+txt,{permanent:true,direction:'center',className:'ktip',interactive:false}).openTooltip()}
+function gLabel(n,txt){const pg=gpolys[n];pg.unbindTooltip();pg.bindTooltip(wimg(n,18)+txt,{permanent:true,direction:'center',className:'ktip gtip',interactive:false}).openTooltip()}
 function uriShow(kind,names){if(!umap)return;
  if(kind==='kt'){umap.removeLayer(ggroup);kgroup.addTo(umap);
   for(const id in kpolys){kpolys[id].setStyle({fillColor:KCOL[id]||'#d4d4d4'});if(id in KCOL)kLabel(id,id==='ur'?'★ Uri':names?KNAME[id]:'')}
@@ -572,6 +593,10 @@ Object.assign(Q,{
  u1:()=>{const done=[];return shuffle(KT.filter(k=>k.id!=='ur')).map(k=>({p:`Wo liegt der Kanton ${k.n}? Tippe auf den Kanton.`,pick:true,ans:k.id,
   show:()=>{if(!done.length)uriShow('kt',false);done.forEach(d=>uriMark(d.id,d.n))},solved:()=>{done.push(k);uriMark(k.id,k.n)},
   tip:({sz:'Schwyz liegt nördlich von Uri, am Vierwaldstättersee.',nw:'Nidwalden liegt im Nordwesten, Richtung Stans.',ow:'Obwalden liegt westlich, Richtung Sarnen und Engelberg.',be:'Bern ist gross und liegt im Westen.',vs:'Das Wallis liegt im Südwesten, hinter dem Furkapass.',ti:'Das Tessin liegt im Süden, hinter dem Gotthard.',gr:'Graubünden liegt im Südosten, über den Oberalppass.',gl:'Glarus liegt im Osten, über den Klausenpass.'})[k.id]}))},
+ u4:()=>{const all=[...Object.keys(KNAME).filter(k=>WAP[k]).map(k=>({k,n:'Kanton '+KNAME[k]})),...Object.keys(GMG).map(k=>({k,n:'Gemeinde '+k}))];
+  return pick(all,8).map(x=>({p:`Welches ist das Wappen von ${x.n}?`,show:()=>uriShow(x.n.startsWith('K')?'kt':'gm',true),
+   o:shuffle([{h:wimg(x.k,72),ok:true},...pick(all.filter(y=>y.k!==x.k&&y.n[0]===x.n[0]),2).map(y=>({h:wimg(y.k,72),ok:false}))]),
+   tip:'Schau auf der Karte nach: Dort steht bei jedem Namen das Wappen.'}))},
  u2:()=>{const others=Object.keys(GMG).filter(n=>n!=='Altdorf'&&!GNB.includes(n));
   const find=[...pick(GNB,3),...pick(others,3)].map(n=>({p:`Wo liegt die Gemeinde ${n}? Tippe auf die Gemeinde.`,pick:true,ans:n,show:()=>uriShow('gm'),solved:()=>uriMark(n),
    tip:'Lies die Namen auf der Karte. Altdorf ist gelb.'}));
@@ -600,7 +625,7 @@ const STATIONS=[
  {id:'windrose',t:'Die Windrose',d:'Nie Ohne Seife Waschen',keys:['w1','w2','w3'],ic:roseSVG(false)},
  {id:'legende',t:'Legenden-Detektiv',d:'Zeichen und Farben auf der Karte',keys:['l1','l2','l3'],ic:svg(`<g transform="translate(4 8) scale(1.5)">${P.bahnhof.i}</g><g transform="translate(58 44) scale(1.5)">${P.kirche.i}</g>`,'0 0 120 110')},
  {id:'karte',t:'Unterwegs in Altdorf',d:'Die echte Landeskarte',keys:['k1','k2'],ic:svg(`<rect x="8" y="8" width="104" height="84" rx="10" fill="#eef3e2" stroke="#1d2a26" stroke-width="3"/><path d="M8 70q30-20 50-6t54-16" stroke="#5fb6e8" stroke-width="8" fill="none"/><path d="M70 8q-10 40 12 84" stroke="#d8402b" stroke-width="5" fill="none"/><circle cx="40" cy="36" r="9" fill="#f07f1a" stroke="#1d2a26" stroke-width="3"/>`)},
- {id:'uri',t:'Uri und seine Nachbarn',d:'Nachbarkantone und Nachbargemeinden',keys:['u1','u2','u3'],ic:svg(`<path d="M30 10L70 6L92 30L84 62L96 86L56 94L34 76L22 46Z" fill="#f6c343" stroke="#1d2a26" stroke-width="3"/><path d="M30 10L8 20L4 60L22 46ZM92 30L116 40L112 80L96 86ZM56 94L50 100M34 76L10 88" fill="#9fb8cf" stroke="#1d2a26" stroke-width="3"/><text x="58" y="56" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="20" fill="#1d2a26">UR</text>`)}
+ {id:'uri',t:'Uri und seine Nachbarn',d:'Nachbarkantone und Nachbargemeinden',keys:['u1','u2','u3','u4'],ic:svg(`<path d="M30 10L70 6L92 30L84 62L96 86L56 94L34 76L22 46Z" fill="#f6c343" stroke="#1d2a26" stroke-width="3"/><path d="M30 10L8 20L4 60L22 46ZM92 30L116 40L112 80L96 86ZM56 94L50 100M34 76L10 88" fill="#9fb8cf" stroke="#1d2a26" stroke-width="3"/><text x="58" y="56" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="20" fill="#1d2a26">UR</text>`)}
 ];
 function refreshStars(){
  $('#stations').innerHTML=STATIONS.map((s,i)=>{const got=s.keys.reduce((a,k)=>a+(store[k]||0),0),max=s.keys.length*3;
