@@ -216,7 +216,7 @@ button:focus-visible{outline:4px solid var(--orange);outline-offset:3px}
       <div id="umap" role="application" aria-label="Karte von Uri"></div>
       <div>
         <div class="pane-menu">
-          <p style="margin:0 0 8px">Uri hat <b>8 Nachbarkantone</b> und Altdorf hat <b>5 Nachbargemeinden</b>. Die Farben auf der Karte zeigen die Kantone oder Gemeinden.</p>
+          <p style="margin:0 0 8px">Uri hat <b>8 Nachbarkantone</b> und Altdorf hat <b>5 Nachbargemeinden</b>. Die violetten Linien auf der Karte sind die Grenzen der Kantone und Gemeinden.</p>
           <div class="menu" style="grid-template-columns:1fr">
             <button class="mi" data-quiz="u1"><b>Nachbarkantone finden</b><span class="stars" data-stars="u1"></span></button>
             <button class="mi" data-quiz="u2"><b>Nachbargemeinden von Altdorf</b><span class="stars" data-stars="u2"></span></button>
@@ -496,7 +496,7 @@ function initUri(){
 function uriDots(list,showNames){
  Object.values(udots).forEach(m=>umap.removeLayer(m));udots={};
  for(const x of list){const home=x.id==='ur'||x.home;
-  const icon=L.divIcon({className:'',html:`<div class="kdot${home?' home':''}" data-k="${x.id}" style="width:40px;height:40px;position:relative">${home?'★':'?'}${home||showNames?`<span class="lb">${x.n}</span>`:''}</div>`,iconSize:[40,40],iconAnchor:[20,20]});
+  const icon=L.divIcon({className:'',html:`<div class="kdot${home?' home':''}" data-k="${x.id}" style="width:40px;height:40px;position:relative">${home?'★':showNames?'':'?'}${home||showNames?`<span class="lb">${x.n}</span>`:''}</div>`,iconSize:[40,40],iconAnchor:[20,20]});
   udots[x.id]=L.marker(x.ll,{icon}).addTo(umap).on('click',()=>mapPick(x.id))}
 }
 function uriShow(kind,names){if(!umap)return;
